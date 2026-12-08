@@ -12,7 +12,7 @@ export default function App() {
   return (
     <main className="min-h-screen grid place-items-center bg-slate-50 dark:bg-slate-900">
       <div className="rounded-2xl bg-white dark:bg-slate-800 p-8 shadow-lg text-center space-y-4">
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Hello, ReactQuest</h1>
+        <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Hello, LevelUp UI</h1>
         <Badge>{count} clicks</Badge>
         <div>
           <button

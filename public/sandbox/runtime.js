@@ -1,4 +1,4 @@
-/* ReactQuest runtime: shared by the browser sandbox (app/sandbox.html) and tools/verify.mjs.
+/* LevelUp UI runtime: shared by the browser sandbox (app/sandbox.html) and tools/verify.mjs.
    - compiles JSX / TypeScript with Sucrase
    - a tiny module system so files can import each other, React and "shopverse"
    - the fake "shopverse" store API used by data-fetching challenges

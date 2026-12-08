@@ -1,8 +1,8 @@
 {
-  "name": "react-quest",
+  "name": "levelup-ui",
   "version": "1.0.0",
   "private": true,
-  "description": "ReactQuest: learn React and Tailwind CSS by playing. A React + Vite + TypeScript app.",
+  "description": "LevelUp UI: learn React and Tailwind CSS by playing. A React + Vite + TypeScript app.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

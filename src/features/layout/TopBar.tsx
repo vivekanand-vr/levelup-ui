@@ -52,11 +52,11 @@ export function TopBar() {
     <header className="sticky top-0 z-10 flex h-[58px] items-center gap-5 border-b border-line bg-bg/80 px-5 backdrop-blur-md backdrop-saturate-150 max-sm:h-[54px] max-sm:gap-2 max-sm:px-3">
       <Link
         to="/"
-        aria-label="ReactQuest home"
+        aria-label="LevelUp UI home"
         className="flex items-center gap-2.5 font-bold tracking-tight whitespace-nowrap text-fg hover:no-underline"
       >
         <span className="relative size-[22px] rounded-md bg-accent before:absolute before:inset-x-[3px] before:inset-y-[5px] before:rounded-full before:border-[1.6px] before:border-white before:content-[''] after:absolute after:inset-x-[3px] after:inset-y-[5px] after:rotate-60 after:rounded-full after:border-[1.6px] after:border-white after:content-['']" />
-        <span className="max-sm:hidden">ReactQuest</span>
+        <span className="max-sm:hidden">LevelUp UI</span>
       </Link>
 
       <nav aria-label="Main" className="flex flex-1 gap-0.5 max-sm:justify-center">

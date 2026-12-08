@@ -1,4 +1,4 @@
-# ReactQuest: learn React and Tailwind CSS by playing
+# LevelUp UI: learn React and Tailwind CSS by playing
 
 A React course and game, built as a **React 19 + Vite + TypeScript + Tailwind CSS v4** app with **Redux Toolkit** for its own state.
 You're building the front-end of **ShopVerse**, an online store.

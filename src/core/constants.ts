@@ -20,5 +20,6 @@ export const RANKS: ReadonlyArray<readonly [number, string]> = [
 ];
 
 /** localStorage keys. Unchanged from the first, plain-JavaScript version so saved progress carries over. */
+// The "reactquest" key names predate the rename to LevelUp UI. Do not change them: saved progress lives there.
 export const STORAGE_KEY = "reactquest.v1";
 export const THEME_KEY = "reactquest.theme";

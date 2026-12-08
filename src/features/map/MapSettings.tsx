@@ -22,7 +22,7 @@ export function MapSettings() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(toPersisted({ progress, settings }))], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = "reactquest-progress.json";
+    a.download = "levelup-ui-progress.json";
     a.click();
     URL.revokeObjectURL(url);
   }

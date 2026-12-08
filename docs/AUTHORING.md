@@ -1,4 +1,4 @@
-# Writing ReactQuest content
+# Writing LevelUp UI content
 
 Every world is a **folder** in `src/worlds/`, named `wNN-topic/`, and registered with one import in `src/worlds/index.ts`.
 Content is plain, typed data (HTML strings and code strings); the types are in `src/worlds/types.ts`, so `npm run typecheck` catches a misspelled field.

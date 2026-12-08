@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ReactQuest design tokens
+   LevelUp UI design tokens
    Cool slate neutrals, one blue accent; mint = success, violet = info.
    The raw values live in CSS variables (so the theme can switch with data-theme);
    `@theme inline` below exposes them to Tailwind as utilities: bg-surface, text-muted, border-line ...
