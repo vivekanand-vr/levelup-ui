@@ -1,0 +1,119 @@
+/* Styles for authored HTML: lesson bodies, challenge prompts and notes (rendered from strings in src/worlds). */
+@layer components {
+  /* Tailwind's preflight strips margins and list markers; authored HTML expects normal document defaults. */
+  .prose-rq p,
+  .prose-rq ul,
+  .prose-rq ol,
+  .prose-rq pre,
+  .prose-rq blockquote {
+    margin: 1em 0;
+  }
+  .prose-rq ul {
+    list-style: disc;
+  }
+  .prose-rq ol {
+    list-style: decimal;
+  }
+  .prose-rq pre {
+    overflow-x: auto;
+  }
+  .prose-rq dl {
+    margin: 1em 0;
+  }
+  .prose-rq dd {
+    margin-left: 1.5em;
+  }
+  .prose-rq h1 {
+    font-size: 1.75rem;
+    margin: 6px 0 18px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+  .prose-rq h2 {
+    font-size: 1.2rem;
+    margin: 34px 0 10px;
+    padding-top: 6px;
+  }
+  .prose-rq h3 {
+    font-size: 1rem;
+    margin: 24px 0 8px;
+  }
+  .prose-rq p,
+  .prose-rq li {
+    color: color-mix(in srgb, var(--text) 88%, var(--muted));
+  }
+  .prose-rq ul,
+  .prose-rq ol {
+    padding-left: 20px;
+  }
+  .prose-rq li {
+    margin: 4px 0;
+  }
+  .prose-rq table {
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 0.88rem;
+    width: 100%;
+    display: block;
+    overflow-x: auto;
+  }
+  .prose-rq td,
+  .prose-rq th {
+    border-bottom: 1px solid var(--border);
+    padding: 7px 12px 7px 0;
+    text-align: left;
+    vertical-align: top;
+  }
+  .prose-rq th {
+    color: var(--faint);
+    font-weight: 600;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .prose-rq .tip,
+  .prose-rq .warn,
+  .prose-rq .info,
+  .prose-rq .ts-note {
+    border-left: 2px solid var(--success);
+    background: var(--success-soft);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    margin: 14px 0;
+    font-size: 0.92rem;
+  }
+  .prose-rq .warn {
+    border-color: var(--warning);
+    background: var(--warning-soft);
+  }
+  .prose-rq .info {
+    border-color: var(--info);
+    background: var(--info-soft);
+  }
+  .prose-rq .ts-note {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .prose-rq .ts-note::before {
+    content: "TypeScript";
+    display: block;
+    font: 700 0.68rem/1.4 var(--font-mono);
+    letter-spacing: 0.05em;
+    color: var(--accent-text);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+
+  /* challenge prompt: slightly tighter than a lesson */
+  .prose-prompt p:first-child {
+    margin-top: 0;
+  }
+  .prose-prompt p:last-child {
+    margin-bottom: 0;
+  }
+  .prose-prompt ul {
+    padding-left: 20px;
+    margin: 8px 0;
+  }
+}
