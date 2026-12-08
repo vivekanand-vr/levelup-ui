@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ReactQuest: learn React by playing</title>
+  <script>
+    // Apply the saved (or system) theme before first paint to avoid a flash.
+    (function () {
+      var t = localStorage.getItem("reactquest.theme");
+      if (!t) t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <meta name="theme-color" content="#0a0b0d">
+  <link rel="stylesheet" href="app/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/map" aria-label="ReactQuest home"><span class="mark"></span><span class="brand-name">ReactQuest</span></a>
+    <nav class="nav" aria-label="Main">
+      <button data-nav="map" data-icon="map">Map</button>
+      <button data-nav="playground" data-icon="flask-conical">Playground</button>
+      <button id="practiceBtn" data-icon="shuffle" title="Random challenge from what you have unlocked">Practice</button>
+      <button id="apiBtn" data-icon="book-marked" title="The fake ShopVerse store API you can import">Store API</button>
+    </nav>
+    <div class="stats">
+      <label class="ts-toggle" title="TypeScript mode: files become .tsx and type annotations are allowed">
+        <input type="checkbox" id="tsToggle"><span>TS</span>
+      </label>
+      <span id="streak" class="streak" title="Days in a row with at least one solve"></span>
+      <div class="rank" title="Your rank">
+        <div class="rank-row"><span id="rankName" class="rank-name">Rookie</span><span id="xpText" class="xp-text">0 XP</span></div>
+        <div class="xpbar"><div id="xpFill"></div></div>
+      </div>
+      <button id="themeBtn" class="icon-btn" aria-label="Toggle dark / light theme" title="Toggle theme"></button>
+    </div>
+  </header>
+
+  <main id="view"><div class="loading"><span class="spinner"></span>Loading…</div></main>
+
+  <div id="scrim" class="scrim hidden"></div>
+  <aside id="drawer" class="drawer hidden" aria-label="Store API reference">
+    <div class="drawer-head"><div><div class="eyebrow">import from "shopverse"</div><b>Store API</b></div><button id="drawerClose" class="icon-btn" aria-label="Close" data-icon="x"></button></div>
+    <div id="drawerBody"></div>
+  </aside>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="app/vendor/icons.js"></script>
+  <script src="app/vendor/codemirror.js"></script>
+  <script src="app/worlds.js"></script>
+  <script src="app/worlds/w00-hello.js"></script>
+  <script src="app/worlds/w01-tailwind.js"></script>
+  <script src="app/worlds/w02-props.js"></script>
+  <script src="app/worlds/w03-lists.js"></script>
+  <script src="app/worlds/w04-state.js"></script>
+  <script src="app/worlds/w05-forms.js"></script>
+  <script src="app/worlds/w06-effects.js"></script>
+  <script src="app/worlds/w07-refs.js"></script>
+  <script src="app/worlds/w08-context.js"></script>
+  <script src="app/worlds/w09-hooks.js"></script>
+  <script src="app/worlds/w10-performance.js"></script>
+  <script src="app/worlds/w11-patterns.js"></script>
+  <script src="app/worlds/w12-react19.js"></script>
+  <script src="app/worlds/w13-boss.js"></script>
+  <script src="app/app.js"></script>
+</body>
+</html>

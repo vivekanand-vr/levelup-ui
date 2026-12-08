@@ -1,0 +1,102 @@
+# Writing ReactQuest content
+
+Every world is one file in `app/worlds/`, named `wNN-topic.js`, and listed with a `<script>` tag in `play.html`.
+After any change, run `npm run verify` (see the end of this page).
+
+## A world
+
+```js
+RQ.world({
+  id: 4,
+  title: "State & Events",
+  icon: "toggle-left",            // a Lucide icon bundled in app/vendor/icons.js (see tools/build-vendor.mjs)
+  tagline: "One sentence shown on the map.",
+  keywords: ["useState", "onClick"],
+  lesson: `<p>HTML…</p> <div data-example="counter"></div> …`,
+  examples: {
+    counter: `export default function App() { … }`,          // runnable example
+    syntax: { code: `…`, norun: true },                       // shown, not runnable
+    typed:  { code: `…`, ts: true },                          // a .tsx example, shown only in TS mode
+    noisy:  { code: `…`, warns: true },                       // allowed to log React warnings
+  },
+  challenges: [ /* see below */ ],
+});
+```
+
+Lesson HTML conventions:
+
+| Markup | Renders as |
+|---|---|
+| `<div data-example="name"></div>` | the code from `examples.name`, with **Run** and **Playground** buttons |
+| `<div class="tip">`, `<div class="warn">`, `<div class="info">` | green, amber and violet callouts |
+| `<div class="ts-note">` | a TypeScript callout, visible only in TS mode |
+| `<code>&lt;App /&gt;</code>` | inline code (escape `<`, `>` and `&` in HTML) |
+
+Example code is raw code, not HTML: don't escape it. It lives inside a JavaScript template literal, so escape backticks as `` \` `` and `${` as `\${`.
+
+## A challenge
+
+```js
+{
+  id: "w4-03",
+  title: "Like button",
+  difficulty: 2,                     // 1 Easy, 2 Medium, 3 Hard, 4 Boss
+  prompt: `<p>HTML. Name every text, label, role and class the tests rely on.</p>`,
+  files: { "App.jsx": `starter`, "LikeButton.jsx": `starter` },
+  entry: "App.jsx",                  // optional; defaults to the first file
+  tsFiles: { "App.tsx": `…` },       // optional starter override in TS mode
+  tests: `
+    test("starts at 0 likes", () => {
+      render(<App />);
+      expect(screen.getByRole("button", { name: /0 likes/i })).toBeInTheDocument();
+    });
+  `,
+  hint: ["first hint", "second hint"],
+  solutions: [
+    { label: "useState", files: { "LikeButton.jsx": `…` }, ts: { "LikeButton.tsx": `…` }, note: "HTML" },
+  ],
+  traps: [{ files: { "LikeButton.jsx": `a classic wrong answer` } }],
+  explain: "HTML shown under the solutions",
+}
+```
+
+- **Solutions and traps list only the files they change.** They're merged over the starter files.
+- **TypeScript mode** renames `.jsx` to `.tsx` and `.js` to `.ts`. If a solution has `ts`, that version is shown and tested in TS mode.
+
+## What tests can use
+
+Tests are plain code calling `test("name", async () => { … })`. These are available without importing:
+
+| Name | What it is |
+|---|---|
+| `render`, `screen`, `within`, `waitFor`, `fireEvent`, `act` | [React Testing Library](https://testing-library.com/docs/react-testing-library/api) |
+| `user` | [user-event](https://testing-library.com/docs/user-event/intro), set up fresh for each test: `await user.click(el)`, `await user.type(el, "hi")`, `user.keyboard("{Escape}")` |
+| `expect` | Jest-style assertions, including DOM ones: `toBeInTheDocument`, `toHaveTextContent`, `toHaveClass`, `toHaveValue`, `toBeChecked`, `toBeDisabled`, `toHaveAttribute`, `toHaveFocus`, `toBeVisible`, mock assertions, and `.not` |
+| `fn` | a mock function: `const onAdd = fn(); … expect(onAdd).toHaveBeenCalledWith(3)` |
+| `App`, `mod` | the entry file's default export, and all of its exports |
+| `api` | controls for the fake store: `api.setDelay(ms)`, `api.failNext("msg")`, `api.calls("searchProducts")`, `api.reset()` |
+| `logs` | everything logged with `console.*` during this test: `[{ level, text }]` |
+| `sleep(ms)`, `React` | helpers |
+
+Tests can also `import` from the learner's files (for example `import { useToggle } from "./hooks"`), from `react`, `react-dom` and from `shopverse`. Tests and the app share one module instance, so contexts and stores match. In tests, the store API answers after 20 ms instead of 600 ms. Each test has an 8 second time limit, and `findBy…` / `waitFor` wait up to 3 seconds.
+
+## Rules for good challenges
+
+1. The prompt states every text, label, role, export name and class that the tests check.
+2. Tests check **behaviour**, the way a user would see it. Test exported components with different props too, so hard-coded output can't pass.
+3. The starter code must fail at least one test.
+4. Add traps for the classic mistakes the challenge is about.
+5. No fake timers. Use short real delays and `findBy…` / `waitFor`, so tests aren't flaky.
+
+## Checking your work
+
+```bash
+npm install                 # once
+npm run verify              # every world
+npm run verify -- 4 5       # only worlds 4 and 5
+```
+
+The verifier runs in Node with jsdom. It:
+- fails a challenge if its starter already passes, if any solution fails in JavaScript **or** TypeScript mode, or if a trap passes
+- runs every solution twice, to catch flaky timing
+- checks that every lesson example renders without errors or React warnings
