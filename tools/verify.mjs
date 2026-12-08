@@ -10,6 +10,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { JSDOM } from "jsdom";
+import { build } from "esbuild";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
@@ -49,17 +50,22 @@ const libs = {
 const RTL = require("@testing-library/react");
 const userEvent = require("@testing-library/user-event").default;
 const Sucrase = require("sucrase");
-const RT = require(path.join(ROOT, "app/runtime.js"));
+const RT = require(path.join(ROOT, "public/sandbox/runtime.js"));
 
 // ---------------------------------------------------------------- load worlds
-const registry = [];
-const RQ = { world: (x) => registry.push(x) };
-const worldDir = path.join(ROOT, "app/worlds");
-for (const f of fs.readdirSync(worldDir).filter((f) => f.endsWith(".js")).sort()) {
-  // eslint-disable-next-line no-new-func
-  new Function("RQ", fs.readFileSync(path.join(worldDir, f), "utf8"))(RQ);
-}
-registry.sort((a, b) => a.id - b.id);
+// The worlds are TypeScript modules (src/worlds/**). Bundle the registry once with esbuild and evaluate it.
+const bundled = await build({
+  entryPoints: [path.join(ROOT, "src/worlds/index.ts")],
+  bundle: true,
+  format: "cjs",
+  platform: "node",
+  write: false,
+  logLevel: "error",
+});
+const loaded = { exports: {} };
+// eslint-disable-next-line no-new-func
+new Function("module", "exports", bundled.outputFiles[0].text)(loaded, loaded.exports);
+const registry = [...loaded.exports.WORLDS].sort((a, b) => a.id - b.id);
 
 // ---------------------------------------------------------------- helpers
 const toTs = (name) => name.replace(/\.jsx$/, ".tsx").replace(/\.js$/, ".ts");

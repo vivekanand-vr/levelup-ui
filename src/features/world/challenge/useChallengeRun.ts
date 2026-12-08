@@ -1,0 +1,73 @@
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useToast } from "@/hooks/useToast";
+import { celebrate } from "@/lib/celebrate";
+import type { TestResult } from "@/sandbox/protocol";
+import { runTestsInFrame } from "@/sandbox/runTests";
+import { useAppDispatch } from "@/store/hooks";
+import { recordSolve } from "@/store/thunks";
+import type { Challenge, Files } from "@/worlds";
+
+export type RunState =
+  | { phase: "idle" }
+  | { phase: "running" }
+  /** The tests could not run at all (compile error, timeout...). */
+  | { phase: "error"; message: string }
+  | { phase: "done"; results: TestResult[]; passed: boolean; /** First time this challenge was solved. */ firstSolve: boolean };
+
+interface Options {
+  challenge: Challenge;
+  entry: string;
+  /** Returns the learner's current files at the moment of the run. */
+  getFiles: () => Files;
+  /** Where the confetti bursts from (the Run button). */
+  anchorRef: RefObject<HTMLElement | null>;
+  onStart?: () => void;
+  onPassed?: () => void;
+}
+
+/** Runs a challenge's tests in the sandbox and, on a first full pass, awards XP and announces any world it unlocks. */
+export function useChallengeRun({ challenge, entry, getFiles, anchorRef, onStart, onPassed }: Options) {
+  const dispatch = useAppDispatch();
+  const toast = useToast();
+  const [state, setState] = useState<RunState>({ phase: "idle" });
+  const running = useRef(false);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const run = useCallback(async () => {
+    if (running.current) return;
+    running.current = true;
+    setState({ phase: "running" });
+    onStart?.();
+
+    const outcome = await runTestsInFrame(getFiles(), entry, challenge.tests);
+    running.current = false;
+    if (!mounted.current) return; // the learner navigated away while the tests ran
+
+    if (outcome.error) return setState({ phase: "error", message: outcome.error });
+
+    const { results } = outcome;
+    const passed = results.length > 0 && results.every((r) => r.pass);
+    if (!passed) return setState({ phase: "done", results, passed: false, firstSolve: false });
+
+    const solve = dispatch(recordSolve(challenge.id));
+    if (solve.first) {
+      celebrate(anchorRef.current);
+      toast(solve.xp ? `+${solve.xp} XP` : "Solved · 0 XP because the solution was revealed", solve.xp ? "sparkles" : "check");
+      if (solve.newlyUnlocked) {
+        const w = solve.newlyUnlocked;
+        setTimeout(() => toast(`World ${w.id} unlocked: ${w.title}`, "trophy", 3500), 1800);
+      }
+    }
+    setState({ phase: "done", results, passed: true, firstSolve: solve.first });
+    onPassed?.();
+  }, [challenge, entry, getFiles, anchorRef, onStart, onPassed, dispatch, toast]);
+
+  return { state, run };
+}

@@ -1,0 +1,80 @@
+import { useRef } from "react";
+import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { Switch } from "@/components/ui/Switch";
+import { useToast } from "@/hooks/useToast";
+import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
+import { toPersisted } from "@/store/persistence";
+import { progressImported, type PersistedData } from "@/store/progressSlice";
+import { selectUnlockAll } from "@/store/selectors";
+import { tsSet, unlockAllSet } from "@/store/settingsSlice";
+
+/** Footer of the map: unlock-all switch and progress export / import / reset. */
+export function MapSettings() {
+  const dispatch = useAppDispatch();
+  const store = useAppStore();
+  const toast = useToast();
+  const unlockAll = useAppSelector(selectUnlockAll);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  function exportProgress() {
+    const { progress, settings } = store.getState();
+    const url = URL.createObjectURL(new Blob([JSON.stringify(toPersisted({ progress, settings }))], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "levelup-ui-progress.json";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function importProgress(file: File | undefined) {
+    if (!file) return;
+    try {
+      const data: unknown = JSON.parse(await file.text());
+      if (typeof data !== "object" || data === null || Array.isArray(data)) throw new Error("not an object");
+      dispatch(progressImported(data as Partial<PersistedData>));
+      toast("Progress imported", "check");
+    } catch {
+      toast("That file is not a progress export", "triangle-alert");
+    }
+  }
+
+  function reset() {
+    if (!window.confirm("Erase all progress, XP and saved code?")) return;
+    dispatch(progressImported({}));
+    dispatch(unlockAllSet(false));
+    dispatch(tsSet(false));
+    toast("Progress erased", "trash-2");
+  }
+
+  return (
+    <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-line pt-[18px] text-[0.86rem] text-muted">
+      <Switch checked={unlockAll} onChange={(v) => dispatch(unlockAllSet(v))}>
+        Unlock all worlds
+      </Switch>
+      <span className="flex-1" />
+      <Button variant="ghost" onClick={exportProgress}>
+        <Icon name="download" />
+        Export progress
+      </Button>
+      <Button variant="ghost" onClick={() => fileInput.current?.click()}>
+        <Icon name="upload" />
+        Import
+      </Button>
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".json"
+        hidden
+        onChange={(e) => {
+          void importProgress(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      <Button variant="ghost" onClick={reset}>
+        <Icon name="trash-2" />
+        Reset
+      </Button>
+    </div>
+  );
+}

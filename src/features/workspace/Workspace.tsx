@@ -1,0 +1,218 @@
+import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { Icon } from "@/components/ui/Icon";
+import { CodeEditor } from "@/editor/CodeEditor";
+import { useToast } from "@/hooks/useToast";
+import { cn } from "@/lib/cn";
+import { usePreview } from "@/sandbox/usePreview";
+import { useAppSelector } from "@/store/hooks";
+import { selectTs } from "@/store/selectors";
+import type { Files } from "@/worlds";
+import { ConsolePanel, type LogLine } from "./ConsolePanel";
+import { FileTabs } from "./FileTabs";
+import { PreviewPane } from "./PreviewPane";
+
+const PREVIEW_DEBOUNCE_MS = 450;
+const MAX_LOG_LINES = 300;
+
+export interface WorkspaceHandle {
+  /** Switch the bottom panel to the Tests tab (used when a test run starts). */
+  showTests(): void;
+}
+
+interface WorkspaceProps {
+  files: Files;
+  entry: string;
+  /** From `useProjectFiles`: bump to reload the editor. */
+  resetKey: number;
+  onEdit: (fileName: string, code: string) => void;
+  /** Playground: let the learner add and delete files. */
+  canEditFiles?: boolean;
+  onAddFile?: (fileName: string, code: string) => void;
+  onDeleteFile?: (fileName: string) => void;
+  /** Ctrl/Cmd + Enter in the editor. */
+  onRun?: () => void;
+  /** Buttons shown on the right of the file-tab bar. */
+  toolbar?: ReactNode;
+  /** Challenges: the finished project, shown by the "Target" button. */
+  targetFiles?: Files;
+  /** Challenges: content of the Tests tab and its count badge ("2/5"). */
+  tests?: { count: string; content: ReactNode };
+  ref?: Ref<WorkspaceHandle>;
+}
+
+/** Editor on the left, live preview on the right, Tests / Console panel underneath. */
+export function Workspace({
+  files,
+  entry,
+  resetKey,
+  onEdit,
+  canEditFiles,
+  onAddFile,
+  onDeleteFile,
+  onRun,
+  toolbar,
+  targetFiles,
+  tests,
+  ref,
+}: WorkspaceProps) {
+  const toast = useToast();
+  const ts = useAppSelector(selectTs);
+
+  const names = Object.keys(files);
+  const [selected, setSelected] = useState(entry in files ? entry : names[0]);
+  const active = selected in files ? selected : names[0];
+
+  const [dark, setDark] = useState(false);
+  const [status, setStatus] = useState<"ok" | "error">("ok");
+  const [showTarget, setShowTarget] = useState(false);
+  const [tab, setTab] = useState<"tests" | "console">(tests ? "tests" : "console");
+  const [logs, setLogs] = useState<LogLine[]>([]);
+  const [logCount, setLogCount] = useState(0);
+  const logId = useRef(0);
+
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const preview = usePreview(iframeRef, {
+    onConsole: (level, text) => {
+      setLogCount((n) => n + 1);
+      setLogs((l) => (l.length >= MAX_LOG_LINES ? l : [...l, { id: logId.current++, level, text }]));
+    },
+    onStatus: (s) => setStatus(s),
+  });
+
+  useImperativeHandle(ref, () => ({ showTests: () => setTab("tests") }), []);
+
+  // Re-run the preview shortly after the learner stops typing; immediately for the first run, a reset or the Target toggle.
+  const previewFiles = showTarget && targetFiles ? targetFiles : files;
+  const lastRun = useRef<{ files: Files; reset: number; target: boolean } | null>(null);
+  useEffect(() => {
+    const prev = lastRun.current;
+    const immediate = !prev || prev.reset !== resetKey || prev.target !== showTarget;
+    const timer = setTimeout(
+      () => {
+        lastRun.current = { files: previewFiles, reset: resetKey, target: showTarget };
+        setLogs([]);
+        setLogCount(0);
+        preview.run(previewFiles, entry);
+      },
+      immediate ? 0 : PREVIEW_DEBOUNCE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [previewFiles, entry, resetKey, showTarget, preview]);
+
+  function handleEdit(name: string, code: string) {
+    setShowTarget(false);
+    onEdit(name, code);
+  }
+
+  function addFile() {
+    const ext = ts ? ".tsx" : ".jsx";
+    const input = window.prompt(`New file name (for example Button${ext})`, `Button${ext}`);
+    if (!input) return;
+    let name = input.trim().replace(/^\.\//, "");
+    if (!/\.(jsx?|tsx?|css)$/.test(name)) name += ext;
+    if (name in files) return toast("That file already exists", "triangle-alert");
+    const component = name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_]/g, "") || "Component";
+    onAddFile?.(name, `export default function ${component}() {\n  return <div>${component}</div>;\n}\n`);
+    setSelected(name);
+  }
+
+  function deleteFile(name: string) {
+    if (!window.confirm(`Delete ${name}?`)) return;
+    onDeleteFile?.(name);
+  }
+
+  return (
+    <div className="mb-3.5 overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-2.5 py-2">
+        <FileTabs
+          names={names}
+          active={active}
+          entry={entry}
+          onSelect={setSelected}
+          editable={canEditFiles}
+          onAdd={addFile}
+          onDelete={deleteFile}
+        />
+        <span className="flex-1" />
+        {toolbar}
+      </div>
+
+      <div className="grid h-[480px] grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] max-[960px]:h-auto max-[960px]:grid-cols-1">
+        <CodeEditor
+          files={files}
+          active={active}
+          resetKey={resetKey}
+          onChange={handleEdit}
+          onRun={onRun}
+          className="border-r border-line max-[960px]:h-[360px] max-[960px]:border-r-0 max-[960px]:border-b"
+        />
+        <PreviewPane
+          iframeRef={iframeRef}
+          status={status}
+          showingTarget={showTarget}
+          dark={dark}
+          onToggleDark={() => {
+            preview.setDark(!dark);
+            setDark(!dark);
+          }}
+          onReload={() => {
+            preview.reload();
+            setLogs([]);
+            setLogCount(0);
+            preview.run(previewFiles, entry); // held by usePreview until the reloaded frame reports ready
+          }}
+          onToggleTarget={targetFiles ? () => setShowTarget((t) => !t) : undefined}
+        />
+      </div>
+
+      <div className="border-t border-line">
+        <div className="flex gap-0.5 px-2.5 pt-1.5" role="tablist" aria-label="Results">
+          {tests && (
+            <ResultTab active={tab === "tests"} onClick={() => setTab("tests")} icon="list-checks" label="Tests" count={tests.count} />
+          )}
+          <ResultTab
+            active={tab === "console"}
+            onClick={() => setTab("console")}
+            icon="terminal"
+            label="Console"
+            count={String(logCount)}
+          />
+        </div>
+        <div className="max-h-[300px] overflow-auto border-t border-line bg-surface-2 px-3.5 py-2.5">
+          {tests && tab === "tests" ? tests.content : <ConsolePanel logs={logs} />}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ResultTab({
+  active,
+  onClick,
+  icon,
+  label,
+  count,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: string;
+  label: string;
+  count: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={cn(
+        "inline-flex cursor-pointer items-center gap-[7px] rounded-t-md border border-b-0 px-3 py-[7px] text-[0.8rem] font-medium",
+        active ? "border-line bg-surface-2 text-fg" : "border-transparent text-muted hover:text-fg",
+      )}
+    >
+      <Icon name={icon} />
+      {label}
+      {count && <span className="rounded-full bg-surface-3 px-1.5 text-[0.7rem] text-muted">{count}</span>}
+    </button>
+  );
+}

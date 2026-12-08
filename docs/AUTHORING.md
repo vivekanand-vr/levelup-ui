@@ -1,26 +1,46 @@
-# Writing ReactQuest content
+# Writing LevelUp UI content
 
-Every world is one file in `app/worlds/`, named `wNN-topic.js`, and listed with a `<script>` tag in `play.html`.
-After any change, run `npm run verify` (see the end of this page).
+Every world is a **folder** in `src/worlds/`, named `wNN-topic/`, and registered with one import in `src/worlds/index.ts`.
+Content is plain, typed data (HTML strings and code strings); the types are in `src/worlds/types.ts`, so `npm run typecheck` catches a misspelled field.
+After any change, run `npm run typecheck` and `npm run verify` (see the end of this page).
 
-## A world
+## A world's folder
 
-```js
-RQ.world({
+```
+src/worlds/w04-state/
+  index.ts          export default defineWorld({ ...meta, lesson, examples, challenges })
+  meta.ts           id, title, icon, tagline, keywords
+  lesson.ts         the lesson HTML, with <div data-example="name"></div> slots
+  examples.ts       the code samples the lesson refers to
+  challenges/
+    index.ts          the ordered list; this is the order learners see
+    01-add-to-cart-counter.ts    one file per challenge, exporting `challenge`
+    02-say-hello.ts
+```
+
+- **Add a world:** create the folder with these files, then add its import to the list in `src/worlds/index.ts`.
+- **Add a challenge:** create `challenges/NN-title.ts` and add it to `challenges/index.ts`.
+
+```ts
+// meta.ts
+export const meta: WorldMeta = {
   id: 4,
   title: "State & Events",
-  icon: "toggle-left",            // a Lucide icon bundled in app/vendor/icons.js (see tools/build-vendor.mjs)
+  icon: "toggle-left",   // a Lucide icon registered in src/components/ui/icons.ts (add it there if it is new)
   tagline: "One sentence shown on the map.",
   keywords: ["useState", "onClick"],
-  lesson: `<p>HTML…</p> <div data-example="counter"></div> …`,
-  examples: {
-    counter: `export default function App() { … }`,          // runnable example
-    syntax: { code: `…`, norun: true },                       // shown, not runnable
-    typed:  { code: `…`, ts: true },                          // a .tsx example, shown only in TS mode
-    noisy:  { code: `…`, warns: true },                       // allowed to log React warnings
-  },
-  challenges: [ /* see below */ ],
-});
+};
+
+// lesson.ts
+export const lesson: string = `<p>HTML…</p> <div data-example="counter"></div> …`;
+
+// examples.ts
+export const examples: Examples = {
+  counter: `export default function App() { … }`,          // runnable example
+  syntax: { code: `…`, norun: true },                       // shown, not runnable
+  typed:  { code: `…`, ts: true },                          // a .tsx example, shown only in TS mode
+  noisy:  { code: `…`, warns: true },                       // allowed to log React warnings
+};
 ```
 
 Lesson HTML conventions:
@@ -36,8 +56,9 @@ Example code is raw code, not HTML: don't escape it. It lives inside a JavaScrip
 
 ## A challenge
 
-```js
-{
+```ts
+// challenges/04-like-button.ts
+export const challenge: Challenge = {
   id: "w4-03",
   title: "Like button",
   difficulty: 2,                     // 1 Easy, 2 Medium, 3 Hard, 4 Boss
@@ -57,7 +78,7 @@ Example code is raw code, not HTML: don't escape it. It lives inside a JavaScrip
   ],
   traps: [{ files: { "LikeButton.jsx": `a classic wrong answer` } }],
   explain: "HTML shown under the solutions",
-}
+};
 ```
 
 - **Solutions and traps list only the files they change.** They're merged over the starter files.

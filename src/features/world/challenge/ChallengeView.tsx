@@ -1,0 +1,203 @@
+import { useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/Button";
+import { Card, Eyebrow } from "@/components/ui/Card";
+import { DifficultyBadge } from "@/components/ui/Difficulty";
+import { Feedback } from "@/components/ui/Feedback";
+import { Icon } from "@/components/ui/Icon";
+import { Spinner } from "@/components/ui/Spinner";
+import { draftKey, entryOf, solutionFiles, starterFiles, testNames } from "@/core/files";
+import { hintCount } from "@/core/progress";
+import { useToast } from "@/hooks/useToast";
+import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
+import { draftCleared, draftSaved, hintShown, solutionRevealed } from "@/store/progressSlice";
+import type { Challenge, Files, World } from "@/worlds";
+import { Workspace, type WorkspaceHandle } from "../../workspace/Workspace";
+import { useProjectFiles } from "../../workspace/useProjectFiles";
+import { HintList } from "./HintList";
+import { SolutionsPanel } from "./SolutionsPanel";
+import { TestsPanel } from "./TestsPanel";
+import { useChallengeRun } from "./useChallengeRun";
+
+interface ChallengeViewProps {
+  world: World;
+  challenge: Challenge;
+  ts: boolean;
+}
+
+/** One challenge: prompt, hints, the editor workspace with tests, solutions after solving, and previous / next. */
+export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
+  const dispatch = useAppDispatch();
+  const store = useAppStore();
+  const navigate = useNavigate();
+  const toast = useToast();
+
+  const solved = useAppSelector((s) => !!s.progress.solved[challenge.id]);
+  const index = world.challenges.indexOf(challenge);
+  const entry = entryOf(challenge, ts);
+  const key = draftKey(challenge, ts);
+  const names = useMemo(() => testNames(challenge.tests), [challenge]);
+  const hints = useMemo(() => ([] as string[]).concat(challenge.hint ?? []), [challenge]);
+
+  // Start from the saved draft, if any. Every edit is saved as the new draft.
+  const project = useProjectFiles(
+    () => store.getState().progress.drafts[key] ?? starterFiles(challenge, ts),
+    (files) => dispatch(draftSaved({ key, files })),
+  );
+
+  const [hintsShown, setHintsShown] = useState(() => hintCount(store.getState().progress.hints[challenge.id]));
+  const [showSolutions, setShowSolutions] = useState(solved);
+  const workspace = useRef<WorkspaceHandle>(null);
+  const workspaceBox = useRef<HTMLDivElement>(null);
+  const solutionsBox = useRef<HTMLDivElement>(null);
+  const runButton = useRef<HTMLButtonElement>(null);
+
+  const { state, run } = useChallengeRun({
+    challenge,
+    entry,
+    getFiles: project.getFiles,
+    anchorRef: runButton,
+    onStart: () => workspace.current?.showTests(),
+    onPassed: () => setShowSolutions(true),
+  });
+
+  const running = state.phase === "running";
+  const count =
+    state.phase === "done"
+      ? `${state.results.filter((r) => r.pass).length}/${state.results.length}`
+      : names.length
+        ? `0/${names.length}`
+        : "";
+
+  function resetCode() {
+    if (!window.confirm("Replace your code with the starter code?")) return;
+    dispatch(draftCleared(key));
+    project.replace(starterFiles(challenge, ts));
+  }
+
+  function askHint() {
+    if (!hints.length) return toast("No hint for this one. You've got this.", "lightbulb");
+    const next = Math.min(hints.length, hintsShown + 1);
+    if (!store.getState().progress.solved[challenge.id]) dispatch(hintShown({ id: challenge.id, count: next }));
+    setHintsShown(next);
+  }
+
+  function revealSolution() {
+    const { progress } = store.getState();
+    if (!progress.solved[challenge.id] && !progress.revealed[challenge.id]) {
+      if (!window.confirm("Show the solution? You'll get 0 XP for this challenge (you can still solve it to mark it done).")) return;
+      dispatch(solutionRevealed(challenge.id));
+    }
+    setShowSolutions(true);
+    requestAnimationFrame(() => solutionsBox.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
+  function loadSolution(files: Files) {
+    project.replace(files);
+    dispatch(draftSaved({ key, files }));
+    workspaceBox.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  const prev = world.challenges[index - 1];
+  const next = world.challenges[index + 1];
+
+  return (
+    <>
+      <Card>
+        <div className="flex items-center justify-between gap-3">
+          <Eyebrow>
+            World {world.id} · Challenge {index + 1} of {world.challenges.length}
+          </Eyebrow>
+          <DifficultyBadge level={challenge.difficulty} pill />
+        </div>
+        <h2 className="mt-1.5 mb-2.5 flex items-center gap-2.5 text-[1.3rem] max-sm:text-[1.12rem]">
+          {challenge.title}
+          {solved && <Icon name="circle-check" size="lg" className="text-success" />}
+        </h2>
+        <div className="prose-rq prose-prompt text-[0.97rem]" dangerouslySetInnerHTML={{ __html: challenge.prompt }} />
+        <div className="mt-3 flex items-center gap-1.5 text-[0.78rem] text-faint">
+          <Icon name="info" />
+          The tests below check what your app does, not how the code looks. Any approach that passes is correct.
+        </div>
+      </Card>
+
+      <HintList hints={hints} shown={hintsShown} />
+
+      {state.phase === "error" && <Feedback kind="err">{state.message}</Feedback>}
+      {state.phase === "done" && !state.passed && (
+        <Feedback kind="bad">
+          <b>
+            {state.results.filter((r) => r.pass).length} of {state.results.length} tests pass.
+          </b>{" "}
+          Open the failing ones below to see what was expected.
+        </Feedback>
+      )}
+      {state.phase === "done" && state.passed && (
+        <Feedback kind="ok">
+          <b>
+            All {state.results.length} tests pass{state.firstSolve ? "" : " (already solved)"}.
+          </b>{" "}
+          Compare your code with the other solutions below.
+        </Feedback>
+      )}
+
+      <div ref={workspaceBox} className="scroll-mt-20">
+        <Workspace
+          ref={workspace}
+          files={project.files}
+          entry={entry}
+          resetKey={project.resetKey}
+          onEdit={project.edit}
+          onRun={run}
+          targetFiles={solutionFiles(challenge, challenge.solutions[0], ts)}
+          tests={{ count, content: <TestsPanel names={names} state={state} /> }}
+          toolbar={
+            <>
+              <Button variant="ghost" size="sm" onClick={resetCode} title="Go back to the starter code">
+                <Icon name="rotate-ccw" size="sm" />
+                Reset
+              </Button>
+              <Button variant="ghost" size="sm" onClick={askHint} title="Halves the XP for this challenge">
+                <Icon name="lightbulb" size="sm" />
+                Hint
+              </Button>
+              <Button variant="ghost" size="sm" onClick={revealSolution} title="0 XP for this challenge">
+                <Icon name="flag" size="sm" />
+                Solution
+              </Button>
+              <span className="text-[0.74rem] text-faint max-sm:hidden">
+                <kbd>Ctrl</kbd> <kbd>Enter</kbd>
+              </span>
+              <Button ref={runButton} variant="primary" onClick={run} disabled={running} className="max-sm:flex-1 max-sm:justify-center">
+                {running ? <Spinner size={14} onAccent /> : <Icon name="list-checks" />}
+                {running ? "Running" : "Run tests"}
+              </Button>
+            </>
+          }
+        />
+      </div>
+
+      {showSolutions && <SolutionsPanel ref={solutionsBox} challenge={challenge} ts={ts} onLoad={loadSolution} />}
+
+      <div className="flex justify-between gap-2">
+        <Button disabled={!prev} onClick={() => prev && navigate(`/w/${world.id}/c/${prev.id}`)}>
+          <Icon name="chevron-left" />
+          Previous
+        </Button>
+        <Button onClick={() => navigate(next ? `/w/${world.id}/c/${next.id}` : "/")}>
+          {next ? (
+            <>
+              Next
+              <Icon name="chevron-right" />
+            </>
+          ) : (
+            <>
+              <Icon name="map" />
+              Back to map
+            </>
+          )}
+        </Button>
+      </div>
+    </>
+  );
+}
