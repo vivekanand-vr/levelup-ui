@@ -1,6 +1,7 @@
 # ReactQuest: learn React and Tailwind CSS by playing
 
-A self-contained React course and game. You're building the front-end of **ShopVerse**, an online store.
+A React course and game, built as a **React 19 + Vite + TypeScript + Tailwind CSS v4** app with **Redux Toolkit** for its own state.
+You're building the front-end of **ShopVerse**, an online store.
 Every world teaches a group of React concepts with a short interactive lesson, then gives you real UI tasks. Each task is checked by automated tests that click, type and read the page like a real user.
 Earn XP, climb ranks, unlock worlds, and after every solve compare your code with **2–3 different solutions**.
 
@@ -10,19 +11,33 @@ Everything works in **JavaScript or TypeScript**: flip the **TS** switch in the 
 
 ## 1. Setup
 
-| What | How |
+You need Node.js 20 or newer.
+
+```bash
+npm install
+npm run dev          # http://localhost:5173, with hot reload
+```
+
+| Command | What it does |
 |---|---|
-| **Play** | Double-click `play.html` (Chrome, Edge or Firefox). **Nothing to install, works offline.** |
-| **Author content / run the checks** (optional) | Install Node.js 20+, then `npm install` in this folder. See [docs/AUTHORING.md](docs/AUTHORING.md). |
+| `npm run dev` | Dev server |
+| `npm run build` | Type-checks, then builds to `dist/` |
+| `npm run preview` | Serves the production build locally |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | Unit and UI tests for the app (Vitest) |
+| `npm run verify` | Tests every challenge's starter, solutions and traps (see [docs/AUTHORING.md](docs/AUTHORING.md)) |
+| `npm run build:sandbox` | Rebuilds the libraries the sandbox frame uses (only after changing their versions) |
+| `npm run format` | Prettier on `src/` |
+
+The built app is plain static files and needs no network at runtime: host `dist/` on any static server.
+Opening `dist/index.html` straight from disk does not work, because browsers block module scripts on `file://`.
 
 Inside the page:
-- **React 19** (development build, so you see React's real warnings)
+- **React 19** (development build in the preview, so you see React's real warnings)
 - **Tailwind CSS v4** (the browser build) in the preview
 - **Sucrase**, which compiles JSX and TypeScript as you type
 - **Testing Library**, which runs the challenge tests
 - **CodeMirror 6**, the code editor
-
-All of them are bundled in `app/vendor/`, so no internet connection is needed.
 
 ---
 
@@ -43,7 +58,7 @@ All of them are bundled in `app/vendor/`, so no internet connection is needed.
 | Hard | 35 | Hook Smith → Context Captain |
 | Boss | 60 | Render Ranger → **React Architect** (90% of all XP) |
 
-Solve 60% of a world to unlock the next one, or tick **Unlock all worlds** on the map.
+Solve 60% of a world to unlock the next, or tick **Unlock all worlds** on the map.
 Use the sun / moon button for dark or light mode. The moon in the preview bar previews your app in dark mode, which turns on Tailwind's `dark:` classes.
 
 ### TypeScript mode
@@ -118,45 +133,116 @@ In the preview, every request waits about 0.6 seconds, so you can see your loadi
 
 ---
 
-## 5. Project files
+## 5. Project structure
+
+The app and the learner's code run in **two separate places**:
+
+- **The app** (`src/`) is a normal React + TypeScript project built by Vite.
+- **The sandbox** (`public/sandbox/`) is a small static page that runs the learner's code and the challenge tests inside an `<iframe>`.
+  It stays framework-free on purpose: it is isolated from the app, and `tools/verify.mjs` runs the very same `runtime.js` in Node.
+  The app talks to it with `postMessage` (see `src/sandbox/protocol.ts`).
 
 ```
-play.html              ← open this
-app/
-  app.js, style.css    the game and its UI
-  sandbox.html/.js     the frame that runs your code (preview and tests)
-  runtime.js           compiler glue, module system, fake store, test runner (shared with the verifier)
-  worlds.js            world registry
-  worlds/w00…w13-*.js  lessons + challenges, one file per world
-  vendor/              React, Tailwind, Sucrase, Testing Library, CodeMirror, Lucide icons (bundled)
-docs/AUTHORING.md      how to write lessons and challenges
+index.html                  Vite entry
+vite.config.mts             Vite + React + Tailwind + Vitest
+public/sandbox/             the sandbox frame (served as /sandbox/sandbox.html)
+  sandbox.html, sandbox.js    frame page and its message handling
+  runtime.js                  Sucrase compile, module system, fake store, test runner (shared with the verifier)
+  vendor/                     React, Testing Library, Sucrase, Tailwind browser build (npm run build:sandbox)
+src/
+  main.tsx                  mounts <Provider> + router
+  app/                      App shell (App.tsx), routes (router.tsx), document effects (AppEffects.tsx)
+  features/                 one folder per screen or area; each owns its components
+    map/                      world cards, progress, export / import / reset
+    world/                    sidebar, lesson/, challenge/ (run tests, hints, solutions)
+    workspace/                editor + preview + tests/console panel, shared by challenges and the Playground
+    playground/               free-coding page
+    layout/                   top bar, rank meter, streak, theme and TS toggles, toasts
+    api-docs/                 the Store API drawer
+  components/ui/            small reusable parts: Button, Card, Icon, Switch, Spinner, ...
+  editor/                   CodeMirror: theme, editable <CodeEditor>, read-only <CodeBlock>
+  sandbox/                  app side of the sandbox: iframe registry, usePreview(), runTestsInFrame()
+  store/                    Redux Toolkit: progress / settings / ui slices, persistence, selectors, thunks
+  core/                     pure game rules, no React: XP, ranks, unlocking, streak, file naming (unit-tested)
+  hooks/, lib/              shared hooks and helpers
+  styles/                   Tailwind entry, design tokens (theme.css), base and lesson-prose styles
+  worlds/                   the course content, one folder per world (see below)
 tools/
-  build-vendor.mjs     rebuilds app/vendor from node_modules (npm run build:vendor)
-  verify.mjs           tests every challenge (npm run verify)
+  verify.mjs                tests every challenge in Node + jsdom
+  build-sandbox-vendor.mjs  rebuilds public/sandbox/vendor
+docs/AUTHORING.md           how to write lessons and challenges
 ```
 
-`npm run verify` checks every challenge:
-- its starter code fails
-- every solution passes in JavaScript and in TypeScript mode, twice in a row
-- every known-wrong "trap" answer fails
-- every lesson example renders without React warnings
+### A world is a folder
+
+Each world holds everything about itself. The content is plain data (HTML strings and code strings), typed by `src/worlds/types.ts`:
+
+```
+src/worlds/w04-state/
+  index.ts          defineWorld({ ...meta, lesson, examples, challenges })
+  meta.ts           id, title, icon, tagline, keywords
+  lesson.ts         the lesson HTML, with <div data-example="name"> slots
+  examples.ts       runnable / readable code samples used by the lesson
+  challenges/
+    index.ts          the ordered list
+    01-add-to-cart-counter.ts   one file per challenge: prompt, starter files, tests, hints, solutions, traps
+    02-say-hello.ts
+    …
+```
+
+`src/worlds/index.ts` lists the worlds. To add one, create the folder and add one import there.
+
+### How the app works
+
+- **Routing:** hash routes (`#/w/4/c/w4-03`), the same URLs as the first version.
+- **State:** Redux Toolkit. `progress` (solved, hints, drafts, streak days, playground files), `settings` (TypeScript mode, unlock-all, theme), `ui` (toast, drawer).
+  Saved to `localStorage` under the **same keys as the first version**, so existing progress carries over. Saving is debounced so typing never blocks.
+- **Styling:** Tailwind utilities in the components. Colours are design tokens (CSS variables in `theme.css`) exposed to Tailwind (`bg-surface`, `text-muted`, `border-line`, ...), so light and dark themes are one attribute switch.
+  Authored lesson HTML is styled by `styles/prose.css`.
+- **Lessons:** the lesson HTML is rendered once, and each `data-example` placeholder receives a real React `<ExampleBlock>` through a portal.
+- **Tests for the app:** `npm test` covers the game rules, the store and persistence, and the routing / lesson screens. `npm run verify` covers the course content.
 
 ---
 
 ## 6. Limits
 
-- **Only the bundled libraries can be imported:** `react`, `react-dom`, `react-dom/client` and `shopverse`. There's no npm inside the page.
+- **Only the bundled libraries can be imported inside the preview:** `react`, `react-dom`, `react-dom/client` and `shopverse`. There's no npm inside the page.
 - **No server features.** Server Components and Server Actions are explained in World 12 but can't run here.
 - **No type checking.** TypeScript is compiled, not type-checked.
 - **Endless loops freeze the tab.** A truly endless loop, such as `while (true)`, can freeze the page. Reload it; your code is saved.
 
 ---
 
-## 7. Planned features
+## 7. Future enhancements
 
-- Type checking in TS mode (the TypeScript compiler loaded on demand)
-- Tailwind class autocomplete in the editor
-- Spaced-repetition Practice that brings back challenges you found hard
-- Daily challenge, achievements, speed runs
-- More libraries for the advanced worlds: React Router, TanStack Query, Zustand
-- An installable app (PWA)
+### Phase 2: let each world bring its own libraries
+Today the sandbox can import only `react`, `react-dom` and `shopverse`.
+- Extend `tools/build-sandbox-vendor.mjs` and the module system in `public/sandbox/runtime.js` so each world declares the libraries learners may import.
+- Bundle every library against the one shared React copy (the vendor build already does this for Testing Library).
+- Load a world's libraries only when that world opens, to keep the first load small.
+- Teach `tools/verify.mjs` the same libraries.
+
+### Phase 3: new worlds
+
+| # | World | What learners build | Needs |
+|---|---|---|---|
+| 14 | **Redux Toolkit** | `configureStore`, `createSlice`, `useSelector` / `useDispatch`, selectors, `createAsyncThunk`, `createEntityAdapter`. Boss: move the Context cart from World 8 to Redux | `@reduxjs/toolkit`, `react-redux` |
+| 15 | **RTK Query** | `createApi`, cached fetching, tags and refetching after changes, optimistic updates, all against the fake `shopverse` store | included in `@reduxjs/toolkit` |
+| 16 | **shadcn/ui** | shadcn is copy-paste code, not a package. Teach `cn()`, `cva` variants, Radix primitives, theming with CSS variables, Button / Card / Dialog / Form, accessibility | `class-variance-authority`, `clsx`, `tailwind-merge`, Radix, `lucide-react`, and a ready-made `components/ui/*` folder in the starter files |
+| 17–19 | **Next.js** (three worlds: routing, data and Server Components, Server Actions) | App Router (`page`, `layout`, `loading`, `error`, `not-found`), dynamic `[id]` routes, `Link` / `useRouter`, server vs client components, `"use server"` forms, metadata | A **Next.js simulator**, because Next.js cannot run in the browser frame: virtual `app/` files mapped to routes, nested layouts, server functions faked as async calls. Plus "export as a real Next.js project" (a zip to run with npm) so learners also see the real thing |
+| 20 | **Capstone** | ShopVerse in Next.js with shadcn and RTK | everything above |
+
+React Router, TanStack Query and Zustand fit between worlds 13 and 14.
+
+**Risks:**
+1. *Next.js realism.* The simulator teaches the ideas but will not match Next.js exactly. WebContainers (a full Node.js in the browser) would be closer but need an internet connection and special hosting headers.
+2. *File size.* Radix and RTK make the download bigger, hence loading libraries per world (Phase 2).
+
+### Other ideas
+- Load each world on demand (`import()` per world) so the first page load is smaller. The whole course is currently one ~500 kB (gzip) bundle.
+- Lessons as MDX: real components (`<Tip>`, `<Example>`, `<Quiz>`) instead of HTML strings and CSS classes.
+- Type checking in TS mode (the TypeScript compiler loaded on demand).
+- Tailwind class autocomplete in the editor.
+- Spaced-repetition Practice that brings back challenges you found hard.
+- Daily challenge, achievements, speed runs.
+- An installable app (PWA), and a single-file build that works from `file://`.
