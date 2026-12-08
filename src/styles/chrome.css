@@ -127,16 +127,25 @@ input:focus-visible + .lang-switch {
 }
 
 /* ------------------------------------------------------------------ HUD */
+/* level number inside a conic ring that fills towards the next rank (--p) */
 .level-chip {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
-  color: #fff;
-  font: 700 0.74rem/1 var(--font-display);
-  clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%);
-  background: linear-gradient(140deg, var(--accent), var(--accent-2));
+  border-radius: 50%;
+  background: conic-gradient(var(--accent-2), var(--accent) var(--p, 0%), var(--surface-3) var(--p, 0%));
+}
+.level-chip > span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+  font: 700 0.7rem/1 var(--font-display);
+  color: var(--text);
 }
 .rank-fill {
   background: linear-gradient(90deg, var(--accent), var(--accent-2));

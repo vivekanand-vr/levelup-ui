@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { TOTAL_XP } from "@/core/catalog";
 import { RANKS } from "@/core/constants";
 import { rankFor, xpTotal } from "@/core/progress";
@@ -13,8 +14,12 @@ export function RankMeter() {
   const level = RANKS.findIndex((r) => r[1] === rank.name) + 1;
   return (
     <div className="flex items-center gap-2.5" title={`Your rank · ${xp} XP`}>
-      <span className="level-chip" aria-label={`Level ${level}`}>
-        {level}
+      <span
+        className="level-chip"
+        aria-label={`Level ${level}`}
+        style={{ "--p": `${(rank.isTop ? 1 : rank.fraction) * 100}%` } as CSSProperties}
+      >
+        <span>{level}</span>
       </span>
       <div className="w-[150px] max-[1100px]:w-[110px] max-sm:hidden">
         <div className="mb-[3px] flex items-baseline justify-between gap-2">

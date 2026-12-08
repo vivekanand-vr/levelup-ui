@@ -1,7 +1,8 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { Icon } from "@/components/ui/Icon";
-import { UNLOCK_RATIO } from "@/core/constants";
+import { CHALLENGES, TOTAL_XP } from "@/core/catalog";
+import { rankFor, xpTotal } from "@/core/progress";
 import { useToast } from "@/hooks/useToast";
 import { useAppSelector } from "@/store/hooks";
 import { selectDays, selectSolved, selectUnlockAll } from "@/store/selectors";
@@ -31,6 +32,7 @@ export function MapPage() {
   const path = useMemo(() => journey(WORLDS, solved, unlockAll), [solved, unlockAll]);
   const solvedIds = useMemo(() => new Set(Object.keys(solved)), [solved]);
   const { current, nextChallenge, fresh } = path;
+  const rankName = rankFor(xpTotal(solved), TOTAL_XP).name;
 
   return (
     <>
@@ -45,16 +47,16 @@ export function MapPage() {
                 <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-60" />
                 <span className="relative inline-flex size-2 rounded-full bg-success" />
               </span>
-              ShopVerse · Front-end team
+              {fresh ? "Day one on the ShopVerse front-end team" : `Welcome back, ${rankName}`}
             </span>
 
-            <h1 className="mt-5 mb-4 font-display text-[clamp(2.5rem,5.2vw,4.25rem)] leading-[0.98] font-bold tracking-[-0.045em]">
-              Learn React <span className="hero-gradient block">by playing.</span>
+            <h1 className="mt-5 mb-4 font-display text-[clamp(2.3rem,4.6vw,3.8rem)] leading-[1.02] font-bold tracking-[-0.045em]">
+              Ship the storefront, <span className="hero-gradient block">one component at a time.</span>
             </h1>
             <p className="m-0 max-w-[540px] text-[1.02rem] text-muted">
-              You're the newest front-end dev at ShopVerse. Ship real store UI across {WORLDS.length} worlds of React and Tailwind CSS, with
-              every task checked by tests. Clear {Math.round(UNLOCK_RATIO * 100)}% of a world to open the next. Flip{" "}
-              <b className="text-fg">TS</b> in the top bar to do it all in TypeScript.
+              From your first JSX tag to React 19 Actions: <b className="font-semibold text-fg">{CHALLENGES.length} hands-on tasks</b>{" "}
+              across {WORLDS.length} worlds, each one verified by real tests right in your browser. No installs, no videos. Just you, an
+              editor and a store that needs building.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3">

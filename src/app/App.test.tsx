@@ -24,7 +24,7 @@ function mount(path: string, setup?: (store: ReturnType<typeof makeStore>) => vo
 describe("map", () => {
   it("shows every world and locks all but the first", () => {
     mount("/");
-    expect(screen.getByRole("heading", { name: /learn react by playing/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /ship the storefront/i })).toBeInTheDocument();
     const cards = screen.getAllByRole("button", { name: /^World \d+:/ });
     expect(cards).toHaveLength(WORLDS.length);
     expect(within(cards[0]).queryByText("Locked")).toBeNull();

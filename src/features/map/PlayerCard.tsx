@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { CHALLENGES, TOTAL_XP } from "@/core/catalog";
 import { RANKS } from "@/core/constants";
@@ -6,7 +6,7 @@ import { rankFor, solvedIn, streak, xpTotal } from "@/core/progress";
 import type { ProgressState } from "@/core/types";
 import { cn } from "@/lib/cn";
 import { WORLDS } from "@/worlds";
-import { worldHue, type JourneyState } from "./journey";
+import type { JourneyState } from "./journey";
 
 interface PlayerCardProps {
   solved: ProgressState["solved"];
@@ -29,6 +29,43 @@ function Stat({ icon, value, total, label, tone }: { icon: string; value: number
   );
 }
 
+/** The level number inside a ring that fills towards the next rank. */
+function LevelRing({ level, fraction, top }: { level: number; fraction: number; top: boolean }) {
+  const id = useId();
+  const r = 25;
+  const c = 2 * Math.PI * r;
+  const value = top ? 1 : fraction;
+  return (
+    <div className="relative grid size-[60px] shrink-0 place-items-center" title={`Level ${level} of ${RANKS.length}`}>
+      <svg viewBox="0 0 60 60" className="absolute inset-0 size-full -rotate-90" aria-hidden="true">
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="var(--accent)" />
+            <stop offset="1" stopColor="var(--accent-2)" />
+          </linearGradient>
+        </defs>
+        <circle cx="30" cy="30" r={r} fill="none" strokeWidth="4" stroke="var(--surface-3)" />
+        <circle
+          cx="30"
+          cy="30"
+          r={r}
+          fill="none"
+          strokeWidth="4"
+          strokeLinecap="round"
+          stroke={`url(#${id})`}
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - Math.max(0.03, value))}
+          className="transition-[stroke-dashoffset] duration-700 ease-out"
+        />
+      </svg>
+      <span className="relative flex flex-col items-center leading-none">
+        <span className="text-[0.52rem] font-semibold tracking-[0.16em] text-faint uppercase">Lvl</span>
+        <span className="font-display text-[1.3rem] font-bold">{level}</span>
+      </span>
+    </div>
+  );
+}
+
 /** The learner's "character sheet": rank and level, XP towards the next rank, headline stats and a mosaic of every world. */
 export function PlayerCard({ solved, days, path }: PlayerCardProps) {
   const xp = xpTotal(solved);
@@ -40,10 +77,7 @@ export function PlayerCard({ solved, days, path }: PlayerCardProps) {
   return (
     <div className="player-card relative rounded-[22px] border border-line bg-surface/85 p-5 shadow-pop backdrop-blur-xl max-sm:p-4">
       <div className="mb-4 flex items-center gap-3.5">
-        <div className="level-badge" title={`Level ${level} of ${RANKS.length}`}>
-          <span className="text-[0.55rem] font-semibold tracking-[0.14em] uppercase opacity-80">Lv</span>
-          <span className="font-display text-[1.35rem] leading-none font-bold">{level}</span>
-        </div>
+        <LevelRing level={level} fraction={rank.fraction} top={rank.isTop} />
         <div className="min-w-0 flex-1">
           <div className="text-[0.7rem] font-medium tracking-[0.12em] text-faint uppercase">Current rank</div>
           <div className="flex items-center gap-1.5 truncate font-display text-[1.3rem] font-semibold tracking-tight">
@@ -74,7 +108,7 @@ export function PlayerCard({ solved, days, path }: PlayerCardProps) {
         </span>
       </div>
       <div className="grid grid-cols-7 gap-1.5" aria-hidden="true">
-        {WORLDS.map((w, i) => {
+        {WORLDS.map((w) => {
           const total = w.challenges.length;
           const share = total ? solvedIn(w, solved) / total : 0;
           const status = path.status(w);
@@ -84,9 +118,10 @@ export function PlayerCard({ solved, days, path }: PlayerCardProps) {
               title={`World ${w.id}: ${w.title}`}
               data-status={status}
               className="mosaic-cell"
-              style={{ "--h": worldHue(i, WORLDS.length), "--fill": `${share * 100}%` } as CSSProperties}
+              style={{ "--fill": `${share * 100}%` } as CSSProperties}
             >
               <span className="relative font-mono text-[0.62rem] font-semibold">{String(w.id).padStart(2, "0")}</span>
+              {status === "current" && <span className="mosaic-ping" />}
             </span>
           );
         })}
