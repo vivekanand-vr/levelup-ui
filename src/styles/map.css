@@ -1,0 +1,412 @@
+/* ==========================================================================
+   Landing page (map). Each world card and act sets --h (a hue, 0-360); the
+   colours below derive from it in oklch so every world gets its own tint at a
+   consistent lightness. Dark values first, light-theme overrides after.
+   ========================================================================== */
+
+/* Declared on the elements that set --h (not :root), so each one resolves its own hue. */
+.wc,
+.act,
+.mosaic-cell {
+  --map-ink: oklch(0.8 0.14 var(--h, 280));
+  --map-strong: oklch(0.66 0.2 var(--h, 280));
+  --map-cover-a: oklch(0.4 0.17 var(--h, 280));
+  --map-cover-b: oklch(0.2 0.07 calc(var(--h, 280) + 40));
+  --map-tint: oklch(0.66 0.2 var(--h, 280) / 0.14);
+}
+[data-theme="light"] :is(.wc, .act, .mosaic-cell) {
+  --map-ink: oklch(0.48 0.2 var(--h, 280));
+  --map-strong: oklch(0.58 0.22 var(--h, 280));
+  --map-cover-a: oklch(0.86 0.1 var(--h, 280));
+  --map-cover-b: oklch(0.95 0.035 calc(var(--h, 280) + 40));
+  --map-tint: oklch(0.58 0.22 var(--h, 280) / 0.09);
+}
+
+/* ------------------------------------------------------------------ hero */
+.hero {
+  background: color-mix(in oklab, var(--surface) 55%, var(--bg));
+  isolation: isolate;
+}
+.hero-aurora {
+  position: absolute;
+  inset: -40% -10% auto -10%;
+  height: 160%;
+  z-index: -1;
+  background:
+    radial-gradient(40% 45% at 18% 30%, color-mix(in oklab, var(--accent) 38%, transparent), transparent 70%),
+    radial-gradient(35% 40% at 62% 18%, color-mix(in oklab, var(--accent-2) 26%, transparent), transparent 70%),
+    radial-gradient(40% 40% at 92% 70%, color-mix(in oklab, var(--info) 20%, transparent), transparent 70%);
+  filter: blur(30px);
+  animation: map-drift 18s ease-in-out infinite alternate;
+}
+[data-theme="light"] .hero-aurora {
+  opacity: 0.55;
+}
+.hero-grid {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 44px 44px;
+  opacity: 0.45;
+  mask-image: radial-gradient(ellipse 80% 70% at 30% 40%, #000 20%, transparent 75%);
+}
+.hero-gradient {
+  background: linear-gradient(100deg, var(--accent-text), var(--accent-2) 55%, var(--warning));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.06em;
+}
+@keyframes map-drift {
+  to {
+    transform: translate3d(4%, 6%, 0) rotate(6deg);
+  }
+}
+
+.cta-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px 9px 9px;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  color: #fff;
+  background: linear-gradient(110deg, var(--accent), color-mix(in oklab, var(--accent) 55%, var(--accent-2)));
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--accent) 60%, transparent),
+    0 10px 30px -8px color-mix(in oklab, var(--accent) 70%, transparent);
+  transition:
+    transform 0.15s,
+    box-shadow 0.2s;
+}
+.cta-primary:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--accent) 80%, transparent),
+    0 16px 40px -8px color-mix(in oklab, var(--accent) 85%, transparent);
+}
+.cta-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text);
+  background: color-mix(in oklab, var(--surface) 70%, transparent);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(8px);
+  transition: background-color 0.15s;
+}
+.cta-secondary:hover {
+  background: var(--surface-2);
+}
+.cta-primary:focus-visible,
+.cta-secondary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------ player card */
+.level-badge {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 54px;
+  height: 54px;
+  flex-shrink: 0;
+  color: #fff;
+  clip-path: polygon(25% 4%, 75% 4%, 100% 50%, 75% 96%, 25% 96%, 0 50%);
+  background: linear-gradient(140deg, var(--accent), var(--accent-2));
+}
+.xp-bar {
+  height: 10px;
+  border-radius: 99px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.xp-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2)) 0 0 / 200% 100%;
+  box-shadow: 0 0 14px color-mix(in oklab, var(--accent) 60%, transparent);
+  transition: width 0.7s ease-out;
+  animation: map-shimmer 4s linear infinite;
+}
+@keyframes map-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.mosaic-cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 8px;
+  overflow: hidden;
+  color: var(--map-ink);
+  background: var(--map-tint);
+  border: 1px solid color-mix(in oklab, var(--map-strong) 30%, transparent);
+}
+.mosaic-cell::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: var(--fill);
+  background: linear-gradient(to top, var(--map-strong), color-mix(in oklab, var(--map-strong) 55%, transparent));
+  transition: height 0.6s ease-out;
+}
+.mosaic-cell[data-status="cleared"] {
+  color: #fff;
+}
+.mosaic-cell[data-status="current"] {
+  box-shadow: 0 0 0 2px var(--map-strong);
+}
+.mosaic-cell[data-status="locked"] {
+  filter: saturate(0.4);
+  opacity: 0.55;
+}
+
+/* ------------------------------------------------------------------ acts */
+.act-node {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  font: 700 1rem/1 var(--font-display);
+  color: var(--map-ink);
+  background: var(--surface);
+  border: 1px solid color-mix(in oklab, var(--map-strong) 45%, var(--border));
+  box-shadow:
+    0 0 0 6px var(--bg),
+    0 0 24px -4px color-mix(in oklab, var(--map-strong) 45%, transparent);
+}
+.act-node[data-done] {
+  color: #fff;
+  background: var(--map-strong);
+}
+@media (max-width: 767px) {
+  .act-node {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+  }
+}
+.act-rail {
+  flex: 1;
+  width: 2px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to bottom,
+    var(--map-strong) 0 var(--fill),
+    color-mix(in oklab, var(--map-strong) 22%, var(--border)) var(--fill) 100%
+  );
+}
+.act-bar {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  overflow: hidden;
+}
+.act-bar > span {
+  display: block;
+  height: 100%;
+  width: var(--fill);
+  border-radius: inherit;
+  background: var(--map-strong);
+  transition: width 0.6s ease-out;
+}
+
+/* ------------------------------------------------------------------ world card */
+.wc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.7, 0.3, 1),
+    border-color 0.2s,
+    box-shadow 0.2s;
+  animation: map-rise 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+.wc:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklab, var(--map-strong) 45%, var(--border));
+  box-shadow: 0 18px 40px -16px color-mix(in oklab, var(--map-strong) 55%, transparent);
+}
+.wc[data-status="locked"]:hover {
+  transform: none;
+  border-color: var(--border-strong);
+  box-shadow: none;
+}
+.wc[data-status="current"] {
+  border-color: color-mix(in oklab, var(--map-strong) 70%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--map-strong) 20%, transparent),
+    0 18px 44px -18px color-mix(in oklab, var(--map-strong) 70%, transparent);
+}
+@keyframes map-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.wc-cover {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  height: 118px;
+  padding: 16px 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.13) 1px, transparent 0) 0 0 / 14px 14px,
+    linear-gradient(135deg, var(--map-cover-a), var(--map-cover-b));
+}
+[data-theme="light"] .wc-cover {
+  background:
+    radial-gradient(circle at 1px 1px, rgb(0 0 0 / 0.07) 1px, transparent 0) 0 0 / 14px 14px,
+    linear-gradient(135deg, var(--map-cover-a), var(--map-cover-b));
+}
+.wc-cover::after {
+  /* soft fade into the card body */
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 40%;
+  background: linear-gradient(to bottom, transparent, color-mix(in oklab, var(--surface) 35%, transparent));
+  pointer-events: none;
+}
+.wc[data-status="locked"] .wc-cover {
+  filter: saturate(0.35) brightness(0.75);
+  opacity: 0.7;
+}
+[data-theme="light"] .wc[data-status="locked"] .wc-cover {
+  filter: saturate(0.35);
+}
+
+.wc-num {
+  position: absolute;
+  right: -6px;
+  bottom: -26px;
+  font: 700 7.5rem/1 var(--font-display);
+  letter-spacing: -0.06em;
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in oklab, var(--map-ink) 55%, transparent);
+  transition: transform 0.35s cubic-bezier(0.2, 0.7, 0.3, 1);
+  user-select: none;
+}
+.wc:hover .wc-num {
+  transform: translate(-6px, -4px);
+}
+
+.wc-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--map-ink);
+  background: color-mix(in oklab, var(--surface) 70%, transparent);
+  backdrop-filter: blur(6px);
+}
+.wc-ring-track {
+  stroke: color-mix(in oklab, var(--map-ink) 22%, transparent);
+}
+.wc-ring-fill {
+  stroke: var(--map-ink);
+}
+.wc[data-status="cleared"] .wc-icon {
+  color: #fff;
+  background: var(--map-strong);
+}
+
+.wc-pill {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 99px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--text);
+  background: color-mix(in oklab, var(--surface) 78%, transparent);
+  border: 1px solid color-mix(in oklab, var(--border-strong) 70%, transparent);
+  backdrop-filter: blur(8px);
+}
+.wc[data-status="current"] .wc-pill {
+  color: #fff;
+  border-color: transparent;
+  background: var(--map-strong);
+}
+.wc[data-status="cleared"] .wc-pill {
+  color: var(--warning);
+}
+.wc[data-status="locked"] .wc-pill {
+  color: var(--muted);
+}
+
+.wc-chip {
+  padding: 1px 7px;
+  border-radius: 6px;
+  font: 0.68rem/1.6 var(--font-mono);
+  color: var(--map-ink);
+  background: var(--map-tint);
+}
+
+.wc-pip {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--surface-3);
+  transition: background-color 0.3s;
+}
+.wc-pip-on {
+  background: var(--map-strong);
+}
+
+.wc-go {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--map-strong);
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+.wc:hover .wc-go,
+.wc:focus-visible .wc-go {
+  opacity: 1;
+  transform: none;
+}
+.wc:focus-visible {
+  outline: 2px solid var(--map-strong);
+  outline-offset: 3px;
+}

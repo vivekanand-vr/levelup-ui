@@ -11,6 +11,7 @@ export function ThemeButton() {
     <Button
       variant="ghost"
       size="icon"
+      className="size-[38px] justify-center rounded-full! border-line! bg-surface/60! hover:bg-surface-2! max-sm:size-[34px]"
       onClick={() => dispatch(themeToggled())}
       aria-label="Toggle dark / light theme"
       title="Toggle theme"

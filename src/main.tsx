@@ -5,6 +5,7 @@ import { RouterProvider } from "react-router-dom";
 import { createAppRouter } from "@/app/router";
 import { makeStore } from "@/store";
 import { attachPersistence, loadPreloadedState } from "@/store/persistence";
+import "@fontsource-variable/space-grotesk";
 import "@/styles/index.css";
 
 const store = makeStore(loadPreloadedState());

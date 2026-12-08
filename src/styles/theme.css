@@ -1,27 +1,28 @@
 /* ==========================================================================
    LevelUp UI design tokens
-   Cool slate neutrals, one blue accent; mint = success, violet = info.
+   Ink neutrals with a faint violet cast, one electric-violet accent; mint = success, cyan = info.
    The raw values live in CSS variables (so the theme can switch with data-theme);
    `@theme inline` below exposes them to Tailwind as utilities: bg-surface, text-muted, border-line ...
    ========================================================================== */
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0a0b0d;
-  --surface: #111317;
-  --surface-2: #171a20;
-  --surface-3: #1f232b;
-  --border: #23272f;
-  --border-strong: #323844;
-  --text: #e8ebf1;
-  --muted: #949cab;
-  --faint: #5d6574;
+  --bg: #09090e;
+  --surface: #111019;
+  --surface-2: #17161f;
+  --surface-3: #201e2b;
+  --border: #24222f;
+  --border-strong: #363345;
+  --text: #ecebf3;
+  --muted: #9b98ad;
+  --faint: #625f75;
 
-  --accent: #3b82f6;
-  --accent-text: #78a9ff;
-  --accent-hover: #2f6fe0;
-  --accent-soft: rgba(59, 130, 246, 0.13);
-  --accent-line: rgba(96, 150, 255, 0.4);
+  --accent: #7c5cff;
+  --accent-text: #b4a2ff;
+  --accent-hover: #6a46fa;
+  --accent-soft: rgba(124, 92, 255, 0.15);
+  --accent-line: rgba(150, 125, 255, 0.42);
+  --accent-2: #ff5fa2;
   --on-accent: #ffffff;
 
   --success: #3ecf8e;
@@ -30,41 +31,43 @@
   --danger-soft: rgba(242, 85, 90, 0.1);
   --warning: #f5b544;
   --warning-soft: rgba(245, 181, 68, 0.1);
-  --info: #a78bfa;
-  --info-soft: rgba(167, 139, 250, 0.1);
+  --info: #38d5f0;
+  --info-soft: rgba(56, 213, 240, 0.1);
 
-  --code-bg: #0d0f13;
-  --tok-kw: #78a9ff;
+  --code-bg: #0c0b12;
+  --tok-kw: #a593ff;
   --tok-fn: #c4a7ff;
   --tok-str: #9ee2b5;
   --tok-num: #f5b97a;
   --tok-tag: #ff8fab;
   --tok-attr: #ffd479;
   --tok-type: #67e8f9;
-  --tok-cmt: #5d6574;
+  --tok-cmt: #625f75;
 
   --shadow-pop: 0 1px 0 rgba(255, 255, 255, 0.02), 0 12px 32px rgba(0, 0, 0, 0.45);
   --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Space Grotesk Variable", var(--font-sans);
   --font-mono: "JetBrains Mono", "Cascadia Code", "SF Mono", Consolas, monospace;
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #f8fafc;
+  --bg: #faf9fd;
   --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --surface-3: #e8edf3;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --text: #0f172a;
-  --muted: #5b6678;
-  --faint: #94a3b8;
+  --surface-2: #f3f2f8;
+  --surface-3: #e9e7f1;
+  --border: #e5e3ed;
+  --border-strong: #cfcbdc;
+  --text: #15121f;
+  --muted: #5e5a70;
+  --faint: #9a96ab;
 
-  --accent: #2563eb;
-  --accent-text: #2563eb;
-  --accent-hover: #1d4ed8;
-  --accent-soft: rgba(37, 99, 235, 0.08);
-  --accent-line: rgba(37, 99, 235, 0.32);
+  --accent: #6a3df5;
+  --accent-text: #5b2fe0;
+  --accent-hover: #5626d8;
+  --accent-soft: rgba(106, 61, 245, 0.08);
+  --accent-line: rgba(106, 61, 245, 0.3);
+  --accent-2: #e0357f;
   --on-accent: #ffffff;
 
   --success: #15935a;
@@ -73,20 +76,20 @@
   --danger-soft: rgba(220, 38, 38, 0.07);
   --warning: #b45309;
   --warning-soft: rgba(180, 83, 9, 0.08);
-  --info: #7c3aed;
-  --info-soft: rgba(124, 58, 237, 0.07);
+  --info: #0e7f9c;
+  --info-soft: rgba(14, 127, 156, 0.07);
 
-  --code-bg: #f8fafc;
-  --tok-kw: #1d4ed8;
+  --code-bg: #faf9fd;
+  --tok-kw: #5b2fe0;
   --tok-fn: #7c3aed;
   --tok-str: #15803d;
   --tok-num: #c2410c;
   --tok-tag: #be185d;
   --tok-attr: #a16207;
   --tok-type: #0e7490;
-  --tok-cmt: #94a3b8;
+  --tok-cmt: #9a96ab;
 
-  --shadow-pop: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px rgba(15, 23, 42, 0.08);
+  --shadow-pop: 0 1px 2px rgba(21, 18, 31, 0.04), 0 10px 30px rgba(40, 24, 90, 0.08);
 }
 
 @theme inline {
@@ -104,6 +107,7 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
   --color-accent-line: var(--accent-line);
+  --color-accent-2: var(--accent-2);
   --color-on-accent: var(--on-accent);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
@@ -116,5 +120,6 @@
   --color-code: var(--code-bg);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
+  --font-display: var(--font-display);
   --shadow-pop: var(--shadow-pop);
 }

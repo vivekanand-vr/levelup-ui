@@ -48,7 +48,12 @@ export function MapSettings() {
   }
 
   return (
-    <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-line pt-[18px] text-[0.86rem] text-muted">
+    <div className="mt-14 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface px-5 py-3.5 text-[0.86rem] text-muted max-sm:mt-10 max-sm:px-4">
+      <span className="inline-flex items-center gap-2 font-medium text-fg">
+        <Icon name="gauge" className="text-accent-text" />
+        Progress
+      </span>
+      <span className="h-5 w-px bg-line max-sm:hidden" />
       <Switch checked={unlockAll} onChange={(v) => dispatch(unlockAllSet(v))}>
         Unlock all worlds
       </Switch>

@@ -11,7 +11,7 @@ export function AppEffects() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0a0b0d" : "#f8fafc");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#09090e" : "#faf9fd");
   }, [theme]);
 
   useEffect(() => {

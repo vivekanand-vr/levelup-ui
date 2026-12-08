@@ -1,12 +1,11 @@
-import type { ComponentProps } from "react";
 import { Link, useMatch, useNavigate } from "react-router-dom";
-import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { CHALLENGES } from "@/core/catalog";
+import { CHALLENGES, TOTAL_XP } from "@/core/catalog";
 import { pickPractice } from "@/core/practice";
-import { isWorldUnlocked } from "@/core/progress";
+import { isWorldUnlocked, xpTotal } from "@/core/progress";
 import { cn } from "@/lib/cn";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
+import { selectSolved } from "@/store/selectors";
 import { drawerSet } from "@/store/uiSlice";
 import { WORLDS } from "@/worlds";
 import { RankMeter } from "./RankMeter";
@@ -14,32 +13,42 @@ import { StreakBadge } from "./StreakBadge";
 import { ThemeButton } from "./ThemeButton";
 import { TsToggle } from "./TsToggle";
 
-interface NavButtonProps extends ComponentProps<typeof Button> {
+interface NavItemProps {
   icon: string;
   selected?: boolean;
+  onClick: () => void;
+  title?: string;
+  children: string;
 }
 
-/** A top-bar button: icon + label (label hidden on small screens). */
-function NavButton({ icon, selected, children, className, ...props }: NavButtonProps) {
+/** A pill in the main nav: icon + label (label hidden on small screens). */
+function NavItem({ icon, selected, onClick, title, children }: NavItemProps) {
   return (
-    <Button
-      variant="ghost"
-      className={cn("max-sm:p-2", selected && "bg-surface-2 text-fg", className)}
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
       aria-current={selected ? "page" : undefined}
-      {...props}
+      className={cn(
+        "nav-item inline-flex cursor-pointer items-center gap-[7px] rounded-full border-0 px-3.5 py-[6px] text-[0.84rem] font-medium whitespace-nowrap transition-colors max-sm:px-2",
+        selected ? "nav-item-on text-fg" : "bg-transparent text-muted hover:bg-surface-2 hover:text-fg",
+      )}
     >
-      <Icon name={icon} />
-      <span className="max-sm:sr-only">{children}</span>
-    </Button>
+      <Icon name={icon} className={selected ? "text-accent-text" : undefined} />
+      <span className="max-md:sr-only">{children}</span>
+    </button>
   );
 }
 
+/** The app's top bar: brand, main navigation, and a HUD with language mode, streak, rank and theme. Its bottom edge shows overall course progress. */
 export function TopBar() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const store = useAppStore();
   const onPlayground = !!useMatch("/playground");
   const drawerOpen = useAppSelector((s) => s.ui.drawerOpen);
+  const solved = useAppSelector(selectSolved);
+  const courseShare = TOTAL_XP ? xpTotal(solved) / TOTAL_XP : 0;
 
   function practice() {
     const { progress, settings } = store.getState();
@@ -49,42 +58,60 @@ export function TopBar() {
   }
 
   return (
-    <header className="sticky top-0 z-10 flex h-[58px] items-center gap-5 border-b border-line bg-bg/80 px-5 backdrop-blur-md backdrop-saturate-150 max-sm:h-[54px] max-sm:gap-2 max-sm:px-3">
-      <Link
-        to="/"
-        aria-label="LevelUp UI home"
-        className="flex items-center gap-2.5 font-bold tracking-tight whitespace-nowrap text-fg hover:no-underline"
-      >
-        <span className="relative size-[22px] rounded-md bg-accent before:absolute before:inset-x-[3px] before:inset-y-[5px] before:rounded-full before:border-[1.6px] before:border-white before:content-[''] after:absolute after:inset-x-[3px] after:inset-y-[5px] after:rotate-60 after:rounded-full after:border-[1.6px] after:border-white after:content-['']" />
-        <span className="max-sm:hidden">LevelUp UI</span>
+    <header className="topbar sticky top-0 z-10 flex h-[58px] items-center gap-5 bg-bg/75 px-5 backdrop-blur-xl backdrop-saturate-150 max-sm:h-[54px] max-sm:gap-2 max-sm:px-3">
+      <Link to="/" aria-label="LevelUp UI home" className="group flex items-center gap-2.5 whitespace-nowrap text-fg hover:no-underline">
+        <span className="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <ellipse cx="12" cy="12" rx="9" ry="4" />
+            <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(60 12 12)" />
+            <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(120 12 12)" />
+            <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" />
+          </svg>
+        </span>
+        <span className="flex items-baseline gap-1 font-display text-[1.08rem] font-bold tracking-[-0.03em] max-lg:hidden">
+          LevelUp
+          <span className="brand-tag">UI</span>
+        </span>
       </Link>
 
-      <nav aria-label="Main" className="flex flex-1 gap-0.5 max-sm:justify-center">
-        <NavButton icon="map" selected={!onPlayground} onClick={() => navigate("/")}>
+      <nav
+        aria-label="Main"
+        className="flex gap-0.5 rounded-full border border-line bg-surface/60 p-[3px] max-sm:mx-auto max-[400px]:gap-0"
+      >
+        <NavItem icon="map" selected={!onPlayground} onClick={() => navigate("/")}>
           Map
-        </NavButton>
-        <NavButton icon="flask-conical" selected={onPlayground} onClick={() => navigate("/playground")}>
+        </NavItem>
+        <NavItem icon="flask-conical" selected={onPlayground} onClick={() => navigate("/playground")}>
           Playground
-        </NavButton>
-        <NavButton icon="shuffle" onClick={practice} title="Random challenge from what you have unlocked">
+        </NavItem>
+        <NavItem icon="shuffle" onClick={practice} title="Random challenge from what you have unlocked">
           Practice
-        </NavButton>
-        <NavButton
+        </NavItem>
+        <NavItem
           icon="book-marked"
           selected={drawerOpen}
           onClick={() => dispatch(drawerSet())}
           title="The fake ShopVerse store API you can import"
         >
           Store API
-        </NavButton>
+        </NavItem>
       </nav>
 
-      <div className="flex items-center gap-3.5 max-sm:gap-1.5">
+      <span className="flex-1 max-sm:hidden" />
+
+      <div className="flex items-center gap-2.5 max-sm:gap-1.5">
         <TsToggle />
-        <StreakBadge />
-        <RankMeter />
+        <div className="hud flex h-[38px] items-center gap-3 rounded-full border border-line bg-surface/60 pr-3.5 pl-3 max-sm:gap-1.5 max-sm:pr-1.5 max-sm:pl-2">
+          <StreakBadge />
+          <span className="h-5 w-px bg-line max-sm:hidden" />
+          <RankMeter />
+        </div>
         <ThemeButton />
       </div>
+
+      <span className="topbar-progress" aria-hidden="true" title="Course progress">
+        <span style={{ width: `${courseShare * 100}%` }} />
+      </span>
     </header>
   );
 }
