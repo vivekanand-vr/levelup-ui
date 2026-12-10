@@ -19,8 +19,12 @@ import w12 from "./w12-react19";
 import w13 from "./w13-boss";
 import w14 from "./w14-redux-toolkit";
 import w15 from "./w15-rtk-query";
+import w16 from "./w16-shadcn-ui";
+import w17 from "./w17-nextjs-routing";
+import w18 from "./w18-nextjs-data";
+import w19 from "./w19-nextjs-actions";
 
-export const WORLDS: World[] = [w00, w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15].sort((a, b) => a.id - b.id);
+export const WORLDS: World[] = [w00, w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19].sort((a, b) => a.id - b.id);
 
 export type { World, Challenge, Files, Difficulty, Solution, Trap, ExampleSpec, Examples, WorldMeta } from "./types";
 export type { LibraryName } from "../sandbox/libraries";

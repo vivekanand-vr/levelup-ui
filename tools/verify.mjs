@@ -36,6 +36,11 @@ w.IntersectionObserver ??= class { constructor(cb) { this.cb = cb; } observe() {
 w.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 w.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 w.scrollTo ??= () => {};
+// Radix (World 16) uses pointer capture and scrollIntoView, which jsdom lacks; browsers have them
+w.Element.prototype.scrollIntoView ??= function () {};
+w.Element.prototype.hasPointerCapture ??= function () { return false; };
+w.Element.prototype.setPointerCapture ??= function () {};
+w.Element.prototype.releasePointerCapture ??= function () {};
 globalThis.IntersectionObserver = w.IntersectionObserver;
 globalThis.ResizeObserver = w.ResizeObserver;
 globalThis.matchMedia = w.matchMedia;
@@ -52,6 +57,7 @@ const RTL = require("@testing-library/react");
 const userEvent = require("@testing-library/user-event").default;
 const Sucrase = require("sucrase");
 const RT = require(path.join(ROOT, "public/sandbox/runtime.js"));
+const Next = require(path.join(ROOT, "public/sandbox/next-sim.js"));
 
 // ---------------------------------------------------------------- optional libraries
 // A world's `libs` name entries of src/sandbox/libraries.json. Each library's modules are required from
@@ -80,7 +86,7 @@ function libsForWorld(wd) {
       }
       const m = libCache.get(mod);
       if (m instanceof Error) problems.push(`declares "${name}", but "${mod}" could not be loaded: ${m.code === "MODULE_NOT_FOUND" ? `it is not installed (npm install ${name})` : m.message.split("\n")[0]}`);
-      else out[mod] = m;
+      else out[mod] = lib.pick ? RT.pickExports(m, lib.pick, mod) : m; // same subset as the browser bundle
     }
   }
   return { libs: out, problems };
@@ -111,7 +117,7 @@ function filesFor(ch, overrides, ts) {
   return out;
 }
 const entryOf = (ch, ts) => (ts ? toTs(ch.entry || Object.keys(ch.files)[0]) : ch.entry || Object.keys(ch.files)[0]);
-const env = { libs, RTL, userEvent, Sucrase, doc: document, shop: RT.createShopverse() };
+const env = { libs, RTL, userEvent, Sucrase, doc: document, shop: RT.createShopverse(), Next };
 async function run(ch, files, ts) {
   localStorage.clear(); // the browser gives every test run fresh storage too
   // a fresh fake store per run, like the browser (a new frame per test run), so one challenge cannot affect another
@@ -142,16 +148,25 @@ for (const wd of registry) {
   for (const [exName, ex0] of Object.entries(exs)) {
     const ex = typeof ex0 === "string" ? { code: ex0 } : ex0;
     if (ex.norun) continue;
-    const name = ex.ts ? "App.tsx" : "App.jsx";
+    const name = ex.file || (ex.ts ? "App.tsx" : "App.jsx");
     const errs = [];
     const origErr = console.error, origLog = console.log, origInfo = console.info;
     console.error = (...a) => errs.push(a.map(String).join(" "));
     console.log = console.info = () => {}; // examples may log on purpose
     try {
-      const req = RT.createRequire({ [name]: ex.code }, Object.assign({}, env.libs, { shopverse: env.shop.api }), Sucrase);
-      const App = req("./" + name).default;
-      if (typeof App !== "function") throw new Error("example has no `export default` component");
-      RTL.render(React.createElement(App));
+      const exFiles = { [name]: ex.code };
+      const exLibs = Object.assign({}, env.libs, { shopverse: env.shop.api });
+      if (Next.isNextProject(exFiles)) {
+        // a Next.js example (file: "app/page.jsx"): render it with the simulator, like the preview does
+        const app = Next.project({ files: exFiles, libs: exLibs, Sucrase, runtime: RT, delay: () => 20 }).mount("/");
+        await RTL.act(async () => { RTL.render(app.element); });
+        await app.settle(RTL.act);
+      } else {
+        const req = RT.createRequire(exFiles, exLibs, Sucrase);
+        const App = req("./" + name).default;
+        if (typeof App !== "function") throw new Error("example has no `export default` component");
+        RTL.render(React.createElement(App));
+      }
       await new Promise((r) => setTimeout(r, 30));
     } catch (e) {
       err(`lesson example "${exName}"`, e.message.split("\n")[0]);

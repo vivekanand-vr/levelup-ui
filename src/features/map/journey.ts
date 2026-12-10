@@ -26,8 +26,14 @@ const ACTS: ReadonlyArray<{ numeral: string; title: string; blurb: string; ids: 
   {
     numeral: "V",
     title: "Ecosystem",
-    blurb: "The libraries real React apps are built with: Redux Toolkit for app state, RTK Query for server data.",
-    ids: [14, 15],
+    blurb: "The libraries real React apps are built with: Redux Toolkit, RTK Query and shadcn/ui.",
+    ids: [14, 15, 16],
+  },
+  {
+    numeral: "VI",
+    title: "Next.js",
+    blurb: "The App Router: file-based routes and layouts, Server Components, and Server Actions.",
+    ids: [17, 18, 19],
   },
 ];
 

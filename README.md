@@ -91,6 +91,12 @@ Your code in JavaScript and in TypeScript mode is saved separately. Types are re
 | 13 | Boss Projects | multi-file mini apps: catalogue, cart, data table, modal, checkout wizard, login, infinite list |
 | 14 | Redux Toolkit | `configureStore`, `createSlice`, `Provider`, `useSelector` / `useDispatch`, selectors and `createSelector`, `createAsyncThunk`, `createEntityAdapter`, Redux vs Context |
 | 15 | RTK Query | `createApi`, query hooks and status flags, caching, `skip`, mutations, `providesTags` / `invalidatesTags`, optimistic updates, polling |
+| 16 | shadcn/ui | copy-in components, `cn()` with `tailwind-merge`, variants with `cva`, `asChild`, Radix `Dialog` and `Select`, theming with CSS variables, accessible forms |
+| 17 | Next.js: Routing & Layouts | `app/` routes, `page` / `layout`, nested layouts, route groups, `[id]`, `Link`, `useRouter`, `usePathname`, `loading` / `error` / `not-found`, metadata |
+| 18 | Next.js: Data & Server Components | async Server Components, `"use client"` islands, props across the boundary, `Suspense` streaming, `Promise.all`, `generateStaticParams`, `generateMetadata` |
+| 19 | Next.js: Server Actions | `"use server"`, `<form action>`, `useFormStatus`, `useActionState`, validation, `revalidatePath`, `redirect`, `bind`, `useOptimistic` |
+
+Worlds 17–19 run in a Next.js simulator inside the sandbox (no server, works offline); see [docs/NEXTJS-SIMULATOR.md](docs/NEXTJS-SIMULATOR.md) for what is simulated.
 
 ### Suggested study plan (about 3 weeks at 1–1.5 h/day)
 
@@ -108,7 +114,8 @@ Your code in JavaScript and in TypeScript mode is saved separately. Types are re
 | 15–16 | World 11 |
 | 17–18 | World 12 |
 | 19–21 | World 13, then redo every challenge you needed a hint for |
-| Then | Worlds 14–15: Redux Toolkit for app state, RTK Query for server data |
+| Then | Worlds 14–16: Redux Toolkit, RTK Query and shadcn/ui |
+| Then | Worlds 17–19: Next.js, in order |
 | Every day | 10 minutes of **Practice** before starting something new |
 
 ---

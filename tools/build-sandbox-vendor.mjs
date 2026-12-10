@@ -113,20 +113,23 @@ fs.mkdirSync(LIBS_OUT, { recursive: true });
 const manifest = {};
 for (const [name, lib] of Object.entries(LIBRARIES)) {
   const slug = name.replace(/^@/, "").replace(/[^a-z0-9]+/gi, "-");
-  const imports = lib.modules.map((m, i) => `import * as M${i} from ${JSON.stringify(m)};`).join("\n");
+  // "pick": bundle only these exports (a library too large to ship whole, such as lucide-react's icons)
+  const imports = lib.pick
+    ? `import { ${lib.pick.join(", ")} } from ${JSON.stringify(lib.modules[0])};\nconst M0 = { ${lib.pick.join(", ")} };`
+    : lib.modules.map((m, i) => `import * as M${i} from ${JSON.stringify(m)};`).join("\n");
   const exports = lib.modules.map((m, i) => `g[${JSON.stringify(m)}] = M${i};`).join("\n");
   const result = await build({
     ...common,
     plugins: [sharedReact, sharedLibraries(name)],
     entryPoints: [entry("lib-" + slug, `${imports}\nvar g = window.RQ_EXTRA_LIBS || (window.RQ_EXTRA_LIBS = {});\n${exports}`)],
-    banner: { js: `/* ${name} ${ver(name)}, MIT license */` },
+    banner: { js: `/* ${name} ${name.startsWith("@radix-ui") ? lib.modules.map((m) => m + " " + ver(m)).join(", ") : ver(name)}, MIT license */` },
     write: false,
     outfile: "out.js",
   });
   const code = result.outputFiles[0].contents;
   const file = `${slug}.${createHash("sha256").update(code).digest("hex").slice(0, 10)}.js`;
   fs.writeFileSync(path.join(LIBS_OUT, file), code);
-  manifest[name] = { file, version: ver(name), modules: lib.modules, needs: lib.needs };
+  manifest[name] = { file, version: ver(name.startsWith("@radix-ui") ? "@radix-ui/react-dialog" : name), modules: lib.modules, needs: lib.needs, pick: lib.pick };
 }
 fs.writeFileSync(
   path.join(LIBS_OUT, "manifest.js"),

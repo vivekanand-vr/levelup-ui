@@ -19,6 +19,7 @@ src/worlds/w04-state/
 ```
 
 - **Add a world:** create the folder with these files, then add its import to the list in `src/worlds/index.ts`.
+- **World ids:** worlds are ordered by `id`, unlocking follows that order, and saved progress is keyed by challenge ids (`w4-03`). Never renumber a world: give a new world the next free id (the folder and challenge ids follow it, `w20-01`), and add it to an act in `src/features/map/journey.ts`.
 - **Add a challenge:** create `challenges/NN-title.ts` and add it to `challenges/index.ts`.
 
 ```ts
@@ -67,6 +68,22 @@ export const meta: WorldMeta = {
   with the learner's components). Commit the generated files.
 - **Fresh state per test.** Modules are shared by all the tests of one run, so a store created at module level keeps its state from test to test.
   Export a factory instead (for example `makeStore()`), let the app create its store when it mounts, and let tests create their own.
+
+### Files in folders, CSS and the `@/` alias
+
+Challenge files may live in folders (`components/ui/button.jsx`, `lib/utils.js`). Imports resolve like in a bundler: `./x` and `../x` from the importing file, `@/x` from the project root, and a folder import finds its `index` file.
+An imported `.css` file of the project (`import "./globals.css"`) is applied to the preview by the Tailwind browser build, so `@theme`, `@layer` and CSS variables work (World 16 uses this for the shadcn theme). Tests ignore CSS.
+
+### Next.js challenges
+
+A challenge whose files include `app/**/page.jsx` is a **Next.js project** and runs in the simulator (`public/sandbox/next-sim.js`, see [NEXTJS-SIMULATOR.md](NEXTJS-SIMULATOR.md)):
+
+- Files are routes as in the App Router: `app/page.jsx`, `app/layout.jsx`, `app/products/[id]/page.jsx`, `loading.jsx`, `error.jsx`, `not-found.jsx`, route groups `(name)`.
+- `next/link`, `next/navigation`, `next/image`, `next/font/google` and `next/cache` can be imported without declaring anything.
+- Set `entry` to the file the learner works on (the preview always starts at `/` and shows an address bar).
+- Tests call `await renderRoute("/products/3")`, which renders the app at that URL and waits for its Server Components; it returns Testing Library's result plus `router` (`router.pathname`, `router.search`, `router.push(…)`). Navigations after a click are asynchronous: use `findBy…` / `waitFor`.
+- Module state (a pretend database in `lib/`) is shared by all the tests of a run: export a reset function and call it at the start of each test.
+- Lesson examples can be Next.js pages too: give them `file: "app/page.jsx"`.
 
 Lesson HTML conventions:
 
@@ -122,6 +139,7 @@ Tests are plain code calling `test("name", async () => { … })`. These are avai
 | `App`, `mod` | the entry file's default export, and all of its exports |
 | `api` | controls for the fake store: `api.setDelay(ms)`, `api.failNext("msg")`, `api.calls("searchProducts")`, `api.reset()` |
 | `logs` | everything logged with `console.*` during this test: `[{ level, text }]` |
+| `renderRoute(path)` | Next.js challenges only: render the app at a URL (see above) |
 | `sleep(ms)`, `React` | helpers |
 
 Tests can also `import` from the learner's files (for example `import { useToggle } from "./hooks"`), from `react`, `react-dom`, from `shopverse` and from the world's `libs`. Tests and the app share one module instance, so contexts and stores match. In tests, the store API answers after 20 ms instead of 600 ms. Each test has an 8 second time limit, and `findBy…` / `waitFor` wait up to 3 seconds.

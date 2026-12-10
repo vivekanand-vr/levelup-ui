@@ -60,7 +60,10 @@
   /** The import map for a run: React, plus the modules of the listed libraries. */
   function libsFor(names) {
     const out = Object.assign({}, libs);
-    for (const n of names) for (const m of manifest[n].modules) out[m] = extra[m];
+    for (const n of names) {
+      const lib = manifest[n];
+      for (const m of lib.modules) out[m] = lib.pick ? RQRuntime.pickExports(extra[m], lib.pick, m) : extra[m];
+    }
     return out;
   }
   /**
@@ -174,11 +177,59 @@
     );
     if (waiting) el.innerHTML = '<p class="rq-loading">Loading libraries…</p>';
   }
+  // The project's imported .css files (for example a shadcn theme: CSS variables, @theme, @layer base),
+  // compiled by the Tailwind browser build. One style element, whose text changes trigger a rebuild.
+  let userCss = null;
+  function setUserCss(text) {
+    if (!userCss) {
+      if (!text) return;
+      userCss = document.createElement("style");
+      userCss.type = "text/tailwindcss";
+      userCss.id = "rq-user-css";
+      userCss.textContent = text;
+      document.head.appendChild(userCss);
+    } else if (userCss.textContent !== text) userCss.textContent = text;
+  }
+  // Next.js projects: the path shown in the URL bar, kept while the learner edits (each edit re-renders)
+  let nextPath = "/";
+  let nextProject = "";
+  function renderNext(el, importMap, files, strict, css) {
+    // a different project (another challenge) starts at "/"
+    const id = Object.keys(files).sort().join("|");
+    if (id !== nextProject) { nextProject = id; nextPath = "/"; }
+    const project = window.RQNext.project({
+      files,
+      libs: Object.assign({}, importMap, { shopverse: shop.api }),
+      Sucrase: window.Sucrase,
+      runtime: RQRuntime,
+      delay: () => shop.control.delay(),
+      onCss: (name, source) => { if (!css.some((c) => c.name === name)) css.push({ name, source }); },
+    });
+    const app = project.mount(nextPath, {
+      urlBar: true,
+      onNavigate: (loc) => { nextPath = loc.pathname + loc.search; },
+      onFatal: (e) => showError(e, e.kind === "server-hook" || e.kind === "boundary" ? "Server Component error" : "Error"),
+    });
+    // Load the routes' files now, so their CSS imports apply and syntax errors show at once
+    for (const f of Object.keys(files)) if (/^app\/(.*\/)?(page|layout)\.[jt]sx?$/.test(f)) project.require("./" + f);
+    setUserCss(css.map((c) => c.source).join("\n\n"));
+    root = libs["react-dom/client"].createRoot(el);
+    root.render(strict === false ? app.element : React.createElement(React.StrictMode, null, app.element));
+    send({ type: "rendered" });
+  }
   function render(el, importMap, files, entry, strict) {
     shop = RQRuntime.createShopverse(); // fresh data for every preview, so earlier runs cannot leave changes behind
+    const css = [];
+    if (window.RQNext && window.RQNext.isNextProject(files)) {
+      try { renderNext(el, importMap, files, strict, css); } catch (e) { showError(e); }
+      return;
+    }
     try {
-      const req = RQRuntime.createRequire(files, Object.assign({}, importMap, { shopverse: shop.api }), window.Sucrase);
+      const req = RQRuntime.createRequire(files, Object.assign({}, importMap, { shopverse: shop.api }), window.Sucrase, {
+        onCss: (name, source) => { if (!css.some((c) => c.name === name)) css.push({ name, source }); },
+      });
       const mod = req("./" + entry);
+      setUserCss(css.map((c) => c.source).join("\n\n"));
       const App = mod.default;
       if (typeof App !== "function")
         throw new Error(`${entry} must export a component as default, for example:\n\nexport default function App() {\n  return <h1>Hello</h1>;\n}`);
@@ -210,7 +261,7 @@
       names,
       async (importMap) => {
         window.IS_REACT_ACT_ENVIRONMENT = true;
-        const env = { libs: importMap, RTL: window.RQ_TESTING.RTL, userEvent: window.RQ_TESTING.userEvent, Sucrase: window.Sucrase, doc: document, shop };
+        const env = { libs: importMap, RTL: window.RQ_TESTING.RTL, userEvent: window.RQ_TESTING.userEvent, Sucrase: window.Sucrase, doc: document, shop, Next: window.RQNext };
         let out;
         try { out = await RQRuntime.runTests({ files, entry, tests, env }); }
         catch (e) { out = { error: e.message, results: [] }; }

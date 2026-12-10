@@ -20,5 +20,89 @@ window.RQ_LIB_MANIFEST = {
     "needs": [
       "react-redux"
     ]
+  },
+  "clsx": {
+    "file": "clsx.7631886639.js",
+    "version": "2.1.1",
+    "modules": [
+      "clsx"
+    ],
+    "needs": []
+  },
+  "tailwind-merge": {
+    "file": "tailwind-merge.037c5e9ec9.js",
+    "version": "3.7.3",
+    "modules": [
+      "tailwind-merge"
+    ],
+    "needs": []
+  },
+  "class-variance-authority": {
+    "file": "class-variance-authority.046b32d2e4.js",
+    "version": "0.7.1",
+    "modules": [
+      "class-variance-authority"
+    ],
+    "needs": [
+      "clsx"
+    ]
+  },
+  "@radix-ui": {
+    "file": "radix-ui.2169782d42.js",
+    "version": "1.3.4",
+    "modules": [
+      "@radix-ui/react-slot",
+      "@radix-ui/react-label",
+      "@radix-ui/react-dialog",
+      "@radix-ui/react-select"
+    ],
+    "needs": []
+  },
+  "lucide-react": {
+    "file": "lucide-react.ed00909f32.js",
+    "version": "1.88.0",
+    "modules": [
+      "lucide-react"
+    ],
+    "needs": [],
+    "pick": [
+      "ArrowLeft",
+      "ArrowRight",
+      "Bell",
+      "Check",
+      "ChevronDown",
+      "ChevronLeft",
+      "ChevronRight",
+      "ChevronUp",
+      "CircleAlert",
+      "CircleCheck",
+      "Copy",
+      "CreditCard",
+      "Eye",
+      "Filter",
+      "Heart",
+      "House",
+      "Info",
+      "LoaderCircle",
+      "Loader2",
+      "LogOut",
+      "Mail",
+      "Menu",
+      "Minus",
+      "Moon",
+      "Package",
+      "Plus",
+      "Search",
+      "Settings",
+      "ShoppingCart",
+      "Star",
+      "Sun",
+      "Tag",
+      "Trash2",
+      "TriangleAlert",
+      "Truck",
+      "User",
+      "X"
+    ]
   }
 };
