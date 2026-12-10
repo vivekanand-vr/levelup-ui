@@ -13,6 +13,72 @@
     try { return JSON.stringify(v, null, 1); } catch { return String(v); }
   };
 
+  // ------------------------------------------------------- optional libraries
+  // A world may declare extra libraries (src/sandbox/libraries.json). Each is a separate script in vendor/libs/,
+  // injected the first time a message asks for it and reused by later runs in this frame. Learner code can import
+  // only the modules of the libraries the message lists, even if this frame loaded others earlier.
+  const LIB_TIMEOUT_MS = 20000;
+  const manifest = window.RQ_LIB_MANIFEST || {};
+  const extra = (window.RQ_EXTRA_LIBS = window.RQ_EXTRA_LIBS || {});
+  const libState = {}; // name -> "loaded" | Promise
+  function loadScript(name) {
+    const lib = manifest[name];
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      const fail = (why) => {
+        clearTimeout(timer);
+        s.remove();
+        reject(new Error(`Could not load the library "${name}" (${why}). Check your connection and reload the page. ` +
+          `If you are running LevelUp UI from source, run "npm run build:sandbox".`));
+      };
+      const timer = setTimeout(() => fail(`no answer after ${LIB_TIMEOUT_MS / 1000}s`), LIB_TIMEOUT_MS);
+      s.onload = () => {
+        clearTimeout(timer);
+        if (lib.modules.every((m) => m in extra)) resolve();
+        else fail("the file did not register its modules");
+      };
+      s.onerror = () => fail(`vendor/libs/${lib.file} is missing or unreachable`);
+      s.src = "vendor/libs/" + lib.file;
+      document.head.appendChild(s);
+    });
+  }
+  function loadLib(name, chain) {
+    if (libState[name] === "loaded") return null;
+    if (libState[name]) return libState[name];
+    const lib = manifest[name];
+    if (!lib) {
+      return Promise.reject(new Error(`The library "${name}" is not bundled in the sandbox. ` +
+        `Add it to src/sandbox/libraries.json and run "npm run build:sandbox".`));
+    }
+    if (chain.includes(name)) return Promise.reject(new Error(`Libraries need each other in a loop: ${chain.concat(name).join(" → ")}`));
+    const p = Promise.all(lib.needs.map((n) => loadLib(n, chain.concat(name))))
+      .then(() => loadScript(name))
+      .then(() => { libState[name] = "loaded"; }, (e) => { delete libState[name]; throw e; }); // a failed load may be retried
+    libState[name] = p;
+    return p;
+  }
+  /** The import map for a run: React, plus the modules of the listed libraries. */
+  function libsFor(names) {
+    const out = Object.assign({}, libs);
+    for (const n of names) for (const m of manifest[n].modules) out[m] = extra[m];
+    return out;
+  }
+  /**
+   * Calls `ready(importMap)` once the libraries are loaded: at once (synchronously) when they already are, so a
+   * world without libraries runs exactly as before. Otherwise tells the page it is loading, waits, and returns true.
+   */
+  function withLibs(names, ready, failed) {
+    names = names || [];
+    const waits = names.map((n) => loadLib(n, [])).filter(Boolean);
+    if (!waits.length) {
+      ready(libsFor(names));
+      return false;
+    }
+    send({ type: "loading", libs: names.filter((n) => libState[n] !== "loaded") });
+    Promise.all(waits).then(() => ready(libsFor(names)), failed);
+    return true;
+  }
+
   // ------------------------------------------------------------ isolated storage
   // Learner code and tests must never touch the game's own saved progress (from file:// the frames
   // can share storage with the page). Tests get fresh in-memory storage on every run; the preview
@@ -86,7 +152,8 @@
 
   // ---------------------------------------------------------------- preview
   let root = null;
-  function preview({ files, entry, strict, dark }) {
+  let previewRun = 0;
+  function preview({ files, entry, strict, dark, libs: names }) {
     hideError();
     document.documentElement.classList.toggle("dark", !!dark);
     try { if (root) root.unmount(); } catch { /* ignore */ }
@@ -95,9 +162,22 @@
     const el = document.createElement("div");
     el.id = "root";
     old.replaceWith(el);
+    const run = ++previewRun;
+    const waiting = withLibs(
+      names,
+      (importMap) => {
+        if (run !== previewRun) return; // a newer preview arrived while the libraries loaded
+        el.textContent = "";
+        render(el, importMap, files, entry, strict);
+      },
+      (e) => run === previewRun && showError(e, "Could not load libraries"),
+    );
+    if (waiting) el.innerHTML = '<p class="rq-loading">Loading libraries…</p>';
+  }
+  function render(el, importMap, files, entry, strict) {
     shop = RQRuntime.createShopverse(); // fresh data for every preview, so earlier runs cannot leave changes behind
     try {
-      const req = RQRuntime.createRequire(files, Object.assign({}, libs, { shopverse: shop.api }), window.Sucrase);
+      const req = RQRuntime.createRequire(files, Object.assign({}, importMap, { shopverse: shop.api }), window.Sucrase);
       const mod = req("./" + entry);
       const App = mod.default;
       if (typeof App !== "function")
@@ -124,13 +204,20 @@
   }
 
   // ------------------------------------------------------------------ tests
-  async function test({ files, entry, tests, runId }) {
-    window.IS_REACT_ACT_ENVIRONMENT = true;
-    const env = { libs, RTL: window.RQ_TESTING.RTL, userEvent: window.RQ_TESTING.userEvent, Sucrase: window.Sucrase, doc: document, shop };
-    let out;
-    try { out = await RQRuntime.runTests({ files, entry, tests, env }); }
-    catch (e) { out = { error: e.message, results: [] }; }
-    send({ type: "results", runId, error: out.error || null, results: out.results });
+  function test({ files, entry, tests, runId, libs: names }) {
+    const done = (out) => send({ type: "results", runId, error: out.error || null, results: out.results });
+    withLibs(
+      names,
+      async (importMap) => {
+        window.IS_REACT_ACT_ENVIRONMENT = true;
+        const env = { libs: importMap, RTL: window.RQ_TESTING.RTL, userEvent: window.RQ_TESTING.userEvent, Sucrase: window.Sucrase, doc: document, shop };
+        let out;
+        try { out = await RQRuntime.runTests({ files, entry, tests, env }); }
+        catch (e) { out = { error: e.message, results: [] }; }
+        done(out);
+      },
+      (e) => done({ error: e.message, results: [] }),
+    );
   }
 
   window.addEventListener("message", (e) => {

@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import type { Files } from "@/worlds";
 import { registerFrame, SANDBOX_URL, unregisterFrame } from "./frames";
-import type { ConsoleLevel, HostMessage, SandboxMessage } from "./protocol";
+import type { LibraryName } from "./libraries";
+import { previewMessage, type ConsoleLevel, type HostMessage, type SandboxMessage } from "./protocol";
 
 export interface PreviewHandlers {
   onConsole?: (level: ConsoleLevel, text: string) => void;
-  onStatus?: (status: "ok" | "error", message?: string) => void;
+  /** "loading": fetching the world's libraries (first run in this frame). */
+  onStatus?: (status: PreviewStatus, message?: string) => void;
   onHeight?: (height: number) => void;
 }
 
+export type PreviewStatus = "ok" | "error" | "loading";
+
 export interface PreviewApi {
-  run(files: Files, entry: string): void;
+  /** Render `files`; `libs` are the optional libraries the code may import (the world's `libs`). */
+  run(files: Files, entry: string, libs?: readonly LibraryName[]): void;
   setDark(dark: boolean): void;
   reload(): void;
 }
@@ -46,6 +51,9 @@ export function usePreview(iframeRef: RefObject<HTMLIFrameElement | null>, handl
         case "error":
           h.onStatus?.("error", m.message);
           break;
+        case "loading":
+          h.onStatus?.("loading");
+          break;
         case "rendered":
           h.onStatus?.("ok");
           break;
@@ -70,8 +78,8 @@ export function usePreview(iframeRef: RefObject<HTMLIFrameElement | null>, handl
     };
 
     const api: PreviewApi = {
-      run(files, entry) {
-        const msg: HostMessage = { __rq: true, type: "preview", files, entry, dark };
+      run(files, entry, libs = []) {
+        const msg = previewMessage(files, entry, dark, libs);
         if (ready) post(msg);
         else pending = msg;
       },

@@ -1,4 +1,5 @@
 /** The content contract every world follows. See docs/AUTHORING.md. */
+import type { LibraryName } from "../sandbox/libraries";
 
 /** File name -> source code. */
 export type Files = Record<string, string>;
@@ -12,6 +13,11 @@ export interface WorldMeta {
   icon: string;
   tagline: string;
   keywords?: string[];
+  /**
+   * Optional libraries (src/sandbox/libraries.json) the world's challenges, tests and lesson examples may import,
+   * for example `["@reduxjs/toolkit", "react-redux"]`. They load only when the world is opened.
+   */
+  libs?: LibraryName[];
 }
 
 /** A runnable / readable code sample inside a lesson, referenced by `<div data-example="name">`. */

@@ -3,16 +3,17 @@ import { Icon } from "@/components/ui/Icon";
 import { CodeEditor } from "@/editor/CodeEditor";
 import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/cn";
-import { usePreview } from "@/sandbox/usePreview";
+import { usePreview, type PreviewStatus } from "@/sandbox/usePreview";
 import { useAppSelector } from "@/store/hooks";
 import { selectTs } from "@/store/selectors";
-import type { Files } from "@/worlds";
+import type { Files, LibraryName } from "@/worlds";
 import { ConsolePanel, type LogLine } from "./ConsolePanel";
 import { FileTabs } from "./FileTabs";
 import { PreviewPane } from "./PreviewPane";
 
 const PREVIEW_DEBOUNCE_MS = 450;
 const MAX_LOG_LINES = 300;
+const NO_LIBS: readonly LibraryName[] = [];
 
 export interface WorkspaceHandle {
   /** Switch the bottom panel to the Tests tab (used when a test run starts). */
@@ -22,6 +23,8 @@ export interface WorkspaceHandle {
 interface WorkspaceProps {
   files: Files;
   entry: string;
+  /** Optional libraries the code may import (the world's `libs`; every library in the Playground). */
+  libs?: readonly LibraryName[];
   /** From `useProjectFiles`: bump to reload the editor. */
   resetKey: number;
   onEdit: (fileName: string, code: string) => void;
@@ -44,6 +47,7 @@ interface WorkspaceProps {
 export function Workspace({
   files,
   entry,
+  libs = NO_LIBS,
   resetKey,
   onEdit,
   canEditFiles,
@@ -63,7 +67,7 @@ export function Workspace({
   const active = selected in files ? selected : names[0];
 
   const [dark, setDark] = useState(false);
-  const [status, setStatus] = useState<"ok" | "error">("ok");
+  const [status, setStatus] = useState<PreviewStatus>("ok");
   const [showTarget, setShowTarget] = useState(false);
   const [tab, setTab] = useState<"tests" | "console">(tests ? "tests" : "console");
   const [logs, setLogs] = useState<LogLine[]>([]);
@@ -92,12 +96,12 @@ export function Workspace({
         lastRun.current = { files: previewFiles, reset: resetKey, target: showTarget };
         setLogs([]);
         setLogCount(0);
-        preview.run(previewFiles, entry);
+        preview.run(previewFiles, entry, libs);
       },
       immediate ? 0 : PREVIEW_DEBOUNCE_MS,
     );
     return () => clearTimeout(timer);
-  }, [previewFiles, entry, resetKey, showTarget, preview]);
+  }, [previewFiles, entry, libs, resetKey, showTarget, preview]);
 
   function handleEdit(name: string, code: string) {
     setShowTarget(false);
@@ -159,7 +163,7 @@ export function Workspace({
             preview.reload();
             setLogs([]);
             setLogCount(0);
-            preview.run(previewFiles, entry); // held by usePreview until the reloaded frame reports ready
+            preview.run(previewFiles, entry, libs); // held by usePreview until the reloaded frame reports ready
           }}
           onToggleTarget={targetFiles ? () => setShowTarget((t) => !t) : undefined}
         />

@@ -55,6 +55,7 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
   const { state, run } = useChallengeRun({
     challenge,
     entry,
+    libs: world.libs,
     getFiles: project.getFiles,
     anchorRef: runButton,
     onStart: () => workspace.current?.showTests(),
@@ -146,6 +147,7 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
           ref={workspace}
           files={project.files}
           entry={entry}
+          libs={world.libs}
           resetKey={project.resetKey}
           onEdit={project.edit}
           onRun={run}

@@ -89,6 +89,8 @@ Your code in JavaScript and in TypeScript mode is saved separately. Types are re
 | 11 | Advanced Patterns | compound components, render props, portals, error boundaries, `Suspense` + `lazy` |
 | 12 | Modern React 19 | `useTransition`, `useDeferredValue`, `use`, Actions, `useActionState`, `useFormStatus`, `useOptimistic` |
 | 13 | Boss Projects | multi-file mini apps: catalogue, cart, data table, modal, checkout wizard, login, infinite list |
+| 14 | Redux Toolkit | `configureStore`, `createSlice`, `Provider`, `useSelector` / `useDispatch`, selectors and `createSelector`, `createAsyncThunk`, `createEntityAdapter`, Redux vs Context |
+| 15 | RTK Query | `createApi`, query hooks and status flags, caching, `skip`, mutations, `providesTags` / `invalidatesTags`, optimistic updates, polling |
 
 ### Suggested study plan (about 3 weeks at 1–1.5 h/day)
 
@@ -106,6 +108,7 @@ Your code in JavaScript and in TypeScript mode is saved separately. Types are re
 | 15–16 | World 11 |
 | 17–18 | World 12 |
 | 19–21 | World 13, then redo every challenge you needed a hint for |
+| Then | Worlds 14–15: Redux Toolkit for app state, RTK Query for server data |
 | Every day | 10 minutes of **Practice** before starting something new |
 
 ---
@@ -127,6 +130,8 @@ const { items, total } = await fetchProducts({ category: "Audio", sort: "price-a
 | `fetchProducts({ category, search, sort, page, pageSize })` | `{ items, total, page, pageSize }` |
 | `fetchProduct(id)`, `fetchReviews(productId)`, `fetchCategories()`, `searchProducts(q)` | Promises; `fetchProduct` rejects for unknown ids |
 | `placeOrder([{ id, qty }])` | `{ orderId, total }`; rejects for an empty cart |
+| `fetchOrders()` | The signed-in customer's orders, newest first, including those placed with `placeOrder` |
+| `addReview(productId, { author, rating, text })` | The saved review; `fetchReviews` includes it from then on |
 | `login(email, password)` | The password is always `secret` (for example `aarav@example.com`) |
 
 In the preview, every request waits about 0.6 seconds, so you can see your loading states.

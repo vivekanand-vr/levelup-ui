@@ -23,6 +23,12 @@ const ACTS: ReadonlyArray<{ numeral: string; title: string; blurb: string; ids: 
     ids: [8, 9, 10, 11],
   },
   { numeral: "IV", title: "Mastery", blurb: "Modern React 19, then boss projects that pull everything together.", ids: [12, 13] },
+  {
+    numeral: "V",
+    title: "Ecosystem",
+    blurb: "The libraries real React apps are built with: Redux Toolkit for app state, RTK Query for server data.",
+    ids: [14, 15],
+  },
 ];
 
 export function groupIntoActs(worlds: readonly World[]): Act[] {

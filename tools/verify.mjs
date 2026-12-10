@@ -3,6 +3,7 @@
 //  - every solution PASSES every test, in JavaScript and TypeScript mode (run twice to catch flakiness)
 //  - every trap (known wrong answer) FAILS at least one test
 //  - every runnable lesson example compiles and renders without errors
+//  - code may import only the libraries its world declares (`libs`), like in the browser
 // Usage: npm run verify            (all worlds)
 //        npm run verify -- 3 4     (only worlds 3 and 4)
 import fs from "node:fs";
@@ -52,6 +53,39 @@ const userEvent = require("@testing-library/user-event").default;
 const Sucrase = require("sucrase");
 const RT = require(path.join(ROOT, "public/sandbox/runtime.js"));
 
+// ---------------------------------------------------------------- optional libraries
+// A world's `libs` name entries of src/sandbox/libraries.json. Each library's modules are required from
+// node_modules and offered ONLY to that world, so an undeclared import fails with the browser's error.
+const LIBRARIES = JSON.parse(fs.readFileSync(path.join(ROOT, "src/sandbox/libraries.json"), "utf8"));
+const reactPath = require.resolve("react");
+const libCache = new Map();
+/** The import map for a world: React's modules plus its libraries'. Returns problems instead of throwing. */
+function libsForWorld(wd) {
+  const out = Object.assign({}, libs);
+  const problems = [];
+  for (const name of wd.libs || []) {
+    const lib = LIBRARIES[name];
+    if (!lib) { problems.push(`declares the library "${name}", which is not in src/sandbox/libraries.json`); continue; }
+    for (const mod of lib.modules) {
+      if (!libCache.has(mod)) {
+        try {
+          const file = require.resolve(mod);
+          // react-redux & co. must use the verifier's React, or their hooks break ("Invalid hook call")
+          const theirReact = require.resolve("react", { paths: [path.dirname(file)] });
+          if (theirReact !== reactPath) throw new Error(`it resolves its own copy of React (${path.relative(ROOT, theirReact)}); run "npm dedupe"`);
+          libCache.set(mod, require(mod));
+        } catch (e) {
+          libCache.set(mod, e instanceof Error ? e : new Error(String(e)));
+        }
+      }
+      const m = libCache.get(mod);
+      if (m instanceof Error) problems.push(`declares "${name}", but "${mod}" could not be loaded: ${m.code === "MODULE_NOT_FOUND" ? `it is not installed (npm install ${name})` : m.message.split("\n")[0]}`);
+      else out[mod] = m;
+    }
+  }
+  return { libs: out, problems };
+}
+
 // ---------------------------------------------------------------- load worlds
 // The worlds are TypeScript modules (src/worlds/**). Bundle the registry once with esbuild and evaluate it.
 const bundled = await build({
@@ -96,6 +130,9 @@ for (const wd of registry) {
   if (only.length && !only.includes(wd.id)) continue;
   console.log(`World ${wd.id}: ${wd.title} (${wd.challenges.length} challenges)`);
   for (const k of ["id", "title", "icon", "tagline", "lesson", "challenges"]) if (wd[k] === undefined) err(`world ${wd.id}`, `missing ${k}`);
+  const resolved = libsForWorld(wd);
+  for (const p of resolved.problems) err(`world ${wd.id}`, p);
+  env.libs = resolved.libs; // used by run() and the lesson examples below
 
   // lesson examples: world.examples = { name: "code" | { code, norun, ts, warns } }, placed with <div data-example="name"></div>
   const exs = wd.examples || {};
@@ -111,7 +148,7 @@ for (const wd of registry) {
     console.error = (...a) => errs.push(a.map(String).join(" "));
     console.log = console.info = () => {}; // examples may log on purpose
     try {
-      const req = RT.createRequire({ [name]: ex.code }, Object.assign({}, libs, { shopverse: env.shop.api }), Sucrase);
+      const req = RT.createRequire({ [name]: ex.code }, Object.assign({}, env.libs, { shopverse: env.shop.api }), Sucrase);
       const App = req("./" + name).default;
       if (typeof App !== "function") throw new Error("example has no `export default` component");
       RTL.render(React.createElement(App));

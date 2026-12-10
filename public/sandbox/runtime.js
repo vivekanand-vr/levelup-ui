@@ -1,6 +1,6 @@
 /* LevelUp UI runtime: shared by the browser sandbox (app/sandbox.html) and tools/verify.mjs.
    - compiles JSX / TypeScript with Sucrase
-   - a tiny module system so files can import each other, React and "shopverse"
+   - a tiny module system so files can import each other, React, "shopverse" and the world's libraries
    - the fake "shopverse" store API used by data-fetching challenges
    - a test runner with an expect() that understands DOM elements                       */
 (function (root) {
@@ -21,6 +21,9 @@
 
   // ------------------------------------------------------------- module system
   const EXT = ["", ".jsx", ".tsx", ".js", ".ts"];
+  // The libraries named in "Cannot find module": everything importable except JSX's internal runtimes.
+  const libraryList = (libs) => Object.keys(libs).filter((k) => !/\/jsx(-dev)?-runtime$/.test(k)).join(", ");
+  // libs: import path -> module. React's, "shopverse", and the optional libraries the world declares (its `libs`).
   function createRequire(files, libs, Sucrase) {
     const cache = {};
     const names = Object.keys(files);
@@ -34,7 +37,7 @@
       if (/\.css$/.test(spec)) return {};
       const name = resolve(spec);
       if (!name) {
-        const err = new Error(`Cannot find module '${spec}'. Files you can import: ${names.map((n) => "./" + n.replace(/\.[jt]sx?$/, "")).join(", ")}; libraries: react, react-dom, react-dom/client, shopverse.`);
+        const err = new Error(`Cannot find module '${spec}'. Files you can import: ${names.map((n) => "./" + n.replace(/\.[jt]sx?$/, "")).join(", ")}; libraries: ${libraryList(libs)}.`);
         err.kind = "module";
         throw err;
       }
@@ -103,7 +106,8 @@
       { id: 5, productId: 4, author: "Felix", rating: 5, text: "Fast and light." },
     ];
 
-    const state = { delay: 600, fail: null, calls: [] };
+    // placed / reviews: what placeOrder and addReview added (the sample data above never changes)
+    const state = { delay: 600, fail: null, calls: [], placed: [], reviews: [] };
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     async function call(name, args, produce) {
       state.calls.push({ name, args });
@@ -131,12 +135,24 @@
       }),
       searchProducts: (q) => call("searchProducts", [q], () =>
         q ? products.filter((p) => p.name.toLowerCase().includes(String(q).toLowerCase())) : []),
-      fetchReviews: (productId) => call("fetchReviews", [productId], () => reviews.filter((r) => r.productId === Number(productId))),
+      fetchReviews: (productId) => call("fetchReviews", [productId], () => reviews.concat(state.reviews).filter((r) => r.productId === Number(productId))),
       fetchCategories: () => call("fetchCategories", [], () => C),
       placeOrder: (items) => call("placeOrder", [items], () => {
         if (!items || !items.length) throw new Error("Your cart is empty");
         const total = items.reduce((s, it) => s + (products.find((p) => p.id === it.id)?.price || 0) * (it.qty || 1), 0);
-        return { orderId: 2000 + state.calls.length, total: Math.round(total * 100) / 100 };
+        const order = { orderId: 2000 + state.calls.length, total: Math.round(total * 100) / 100 };
+        state.placed.push({ id: order.orderId, customerId: 1, date: "2025-12-05", status: "processing", total: order.total });
+        return order;
+      }),
+      // The signed-in customer's orders, newest first, including the ones placed with placeOrder.
+      fetchOrders: () => call("fetchOrders", [], () => [...state.placed].reverse().concat(orders.filter((o) => o.customerId === 1).reverse())),
+      addReview: (productId, review = {}) => call("addReview", [productId, review], () => {
+        if (!products.some((p) => p.id === Number(productId))) throw new Error(`Product ${productId} not found`);
+        if (!review.text || !String(review.text).trim()) throw new Error("Write a few words first");
+        const rating = Math.min(5, Math.max(1, Math.round(Number(review.rating) || 5)));
+        const added = { id: 100 + state.reviews.length, productId: Number(productId), author: review.author || "Anonymous", rating, text: String(review.text).trim() };
+        state.reviews.push(added);
+        return added;
       }),
       login: (email, password) => call("login", [email], () => {
         const c = customers.find((x) => x.email === email);
@@ -149,7 +165,7 @@
       setDelay: (ms) => { state.delay = ms; },
       failNext: (msg = "Network error") => { state.fail = msg; },
       calls: (name) => state.calls.filter((c) => !name || c.name === name),
-      reset: (delay) => { state.fail = null; state.calls.length = 0; if (delay !== undefined) state.delay = delay; },
+      reset: (delay) => { state.fail = null; state.calls.length = 0; state.placed.length = 0; state.reviews.length = 0; if (delay !== undefined) state.delay = delay; },
     };
     return { api, control };
   }

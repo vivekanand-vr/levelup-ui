@@ -1,0 +1,10 @@
+{
+  "react-redux": {
+    "modules": ["react-redux"],
+    "needs": []
+  },
+  "@reduxjs/toolkit": {
+    "modules": ["@reduxjs/toolkit", "@reduxjs/toolkit/react", "@reduxjs/toolkit/query", "@reduxjs/toolkit/query/react"],
+    "needs": ["react-redux"]
+  }
+}

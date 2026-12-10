@@ -43,6 +43,31 @@ export const examples: Examples = {
 };
 ```
 
+### Libraries (`libs`)
+
+Learner code, tests and lesson examples can always import `react`, `react-dom`, `react-dom/client` and `shopverse`.
+A world that needs more lists them in `libs`:
+
+```ts
+// meta.ts
+export const meta: WorldMeta = {
+  id: 14,
+  // …
+  libs: ["@reduxjs/toolkit", "react-redux"],
+};
+```
+
+- The names come from [`src/sandbox/libraries.json`](../src/sandbox/libraries.json), so a typo fails `npm run typecheck`. Each entry lists
+  the import paths it provides (`@reduxjs/toolkit` also provides `@reduxjs/toolkit/query` and `@reduxjs/toolkit/query/react`)
+  and the libraries it needs loaded first.
+- Only the declared libraries can be imported. Anything else fails with `Cannot find module '…'`, in the browser and in the verifier alike.
+- The libraries are downloaded only when a world that uses them is opened. The Playground can import every library.
+- **Adding a library:** `npm install --save-exact <name>`, add an entry to `libraries.json`, then run `npm run build:sandbox`. It bundles
+  the library into `public/sandbox/vendor/libs/` against the sandbox's single copy of React (so hooks from the library work
+  with the learner's components). Commit the generated files.
+- **Fresh state per test.** Modules are shared by all the tests of one run, so a store created at module level keeps its state from test to test.
+  Export a factory instead (for example `makeStore()`), let the app create its store when it mounts, and let tests create their own.
+
 Lesson HTML conventions:
 
 | Markup | Renders as |
@@ -99,7 +124,7 @@ Tests are plain code calling `test("name", async () => { … })`. These are avai
 | `logs` | everything logged with `console.*` during this test: `[{ level, text }]` |
 | `sleep(ms)`, `React` | helpers |
 
-Tests can also `import` from the learner's files (for example `import { useToggle } from "./hooks"`), from `react`, `react-dom` and from `shopverse`. Tests and the app share one module instance, so contexts and stores match. In tests, the store API answers after 20 ms instead of 600 ms. Each test has an 8 second time limit, and `findBy…` / `waitFor` wait up to 3 seconds.
+Tests can also `import` from the learner's files (for example `import { useToggle } from "./hooks"`), from `react`, `react-dom`, from `shopverse` and from the world's `libs`. Tests and the app share one module instance, so contexts and stores match. In tests, the store API answers after 20 ms instead of 600 ms. Each test has an 8 second time limit, and `findBy…` / `waitFor` wait up to 3 seconds.
 
 ## Rules for good challenges
 
@@ -121,3 +146,4 @@ The verifier runs in Node with jsdom. It:
 - fails a challenge if its starter already passes, if any solution fails in JavaScript **or** TypeScript mode, or if a trap passes
 - runs every solution twice, to catch flaky timing
 - checks that every lesson example renders without errors or React warnings
+- offers each world only the libraries it declares in `libs`, and reports a declared library that is not installed

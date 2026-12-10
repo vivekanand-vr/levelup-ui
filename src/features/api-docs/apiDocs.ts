@@ -13,6 +13,8 @@ export const API_ROWS: ReadonlyArray<readonly [signature: string, description: s
   ["fetchReviews(productId)", "Promise of the reviews for a product"],
   ["fetchCategories()", "Promise of the category names"],
   ["placeOrder(items)", "items: [{ id, qty }]. Promise of { orderId, total }. Rejects if empty"],
+  ["fetchOrders()", "Promise of the signed-in customer's orders, newest first, including those placed with placeOrder"],
+  ["addReview(productId, { author, rating, text })", "Promise of the saved review; fetchReviews includes it from then on. Rejects without text"],
   ["login(email, password)", 'Promise of { id, name, email }. The password is always "secret", e.g. aarav@example.com'],
 ];
 

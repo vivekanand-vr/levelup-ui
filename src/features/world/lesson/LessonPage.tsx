@@ -19,7 +19,7 @@ export function LessonPage() {
         <Tile icon={world.icon} />
         {world.title}
       </h1>
-      <LessonContent html={world.lesson} examples={world.examples} />
+      <LessonContent html={world.lesson} examples={world.examples} libs={world.libs} />
       {firstOpen && (
         <div className="mt-7 flex flex-wrap items-center gap-1.5">
           <Link

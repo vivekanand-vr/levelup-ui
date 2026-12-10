@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, Eyebrow } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { modeOf } from "@/core/files";
+import { LIBRARY_NAMES } from "@/sandbox/libraries";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
 import { playgroundCleared, playgroundSaved } from "@/store/progressSlice";
 import { selectTs } from "@/store/selectors";
@@ -44,12 +45,20 @@ function Playground({ ts }: { ts: boolean }) {
         <p className="m-0 text-muted">
           Write any React + Tailwind code. <code>{entry}</code> is the entry file and must <code>export default</code> a component. Add
           files with <b>+</b> and import them with <code>import X from "./X"</code>. You can also import <code>react</code> and the fake
-          store API <code>shopverse</code>.
+          store API <code>shopverse</code>, plus every library the worlds use:{" "}
+          {LIBRARY_NAMES.map((name, i) => (
+            <span key={name}>
+              {i > 0 && ", "}
+              <code>{name}</code>
+            </span>
+          ))}
+          .
         </p>
       </Card>
       <Workspace
         files={project.files}
         entry={entry}
+        libs={LIBRARY_NAMES}
         resetKey={project.resetKey}
         onEdit={project.edit}
         canEditFiles

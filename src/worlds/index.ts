@@ -17,7 +17,10 @@ import w10 from "./w10-performance";
 import w11 from "./w11-patterns";
 import w12 from "./w12-react19";
 import w13 from "./w13-boss";
+import w14 from "./w14-redux-toolkit";
+import w15 from "./w15-rtk-query";
 
-export const WORLDS: World[] = [w00, w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13].sort((a, b) => a.id - b.id);
+export const WORLDS: World[] = [w00, w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15].sort((a, b) => a.id - b.id);
 
 export type { World, Challenge, Files, Difficulty, Solution, Trap, ExampleSpec, Examples, WorldMeta } from "./types";
+export type { LibraryName } from "../sandbox/libraries";
