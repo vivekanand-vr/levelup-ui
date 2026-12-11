@@ -89,14 +89,32 @@ Your code in JavaScript and in TypeScript mode is saved separately. Types are re
 | 11 | Advanced Patterns | compound components, render props, portals, error boundaries, `Suspense` + `lazy` |
 | 12 | Modern React 19 | `useTransition`, `useDeferredValue`, `use`, Actions, `useActionState`, `useFormStatus`, `useOptimistic` |
 | 13 | Boss Projects | multi-file mini apps: catalogue, cart, data table, modal, checkout wizard, login, infinite list |
+| 21 | React Router (optional) | `createMemoryRouter`, `Link` / `NavLink`, nested routes with `Outlet`, params, search params, `useNavigate`, loaders, actions and `<Form>` |
+| 22 | TanStack Query (optional) | `useQuery`, query keys, caching and `staleTime`, `enabled`, paging, `useInfiniteQuery`, `useMutation`, invalidation, optimistic updates |
+| 23 | Zustand (optional) | `create`, selectors and `useShallow`, actions with `set` / `get`, async actions, `persist`, using a store outside React, slices |
 | 14 | Redux Toolkit | `configureStore`, `createSlice`, `Provider`, `useSelector` / `useDispatch`, selectors and `createSelector`, `createAsyncThunk`, `createEntityAdapter`, Redux vs Context |
 | 15 | RTK Query | `createApi`, query hooks and status flags, caching, `skip`, mutations, `providesTags` / `invalidatesTags`, optimistic updates, polling |
 | 16 | shadcn/ui | copy-in components, `cn()` with `tailwind-merge`, variants with `cva`, `asChild`, Radix `Dialog` and `Select`, theming with CSS variables, accessible forms |
 | 17 | Next.js: Routing & Layouts | `app/` routes, `page` / `layout`, nested layouts, route groups, `[id]`, `Link`, `useRouter`, `usePathname`, `loading` / `error` / `not-found`, metadata |
 | 18 | Next.js: Data & Server Components | async Server Components, `"use client"` islands, props across the boundary, `Suspense` streaming, `Promise.all`, `generateStaticParams`, `generateMetadata` |
 | 19 | Next.js: Server Actions | `"use server"`, `<form action>`, `useFormStatus`, `useActionState`, validation, `revalidatePath`, `redirect`, `bind`, `useOptimistic` |
+| 20 | Capstone: The ShopVerse Storefront | seven tickets that build one project: Next.js routes and Server Components, shadcn/ui, a Redux cart, a Server Action checkout; the finished project downloads as a real Next.js app |
+
+Worlds 21–23 are **optional** side paths (they sit between World 13 and Redux Toolkit on the map): they open with World 13's progress and never block the next required world. Clear every required world for the "Course complete" screen.
 
 Worlds 17–19 run in a Next.js simulator inside the sandbox (no server, works offline); see [docs/NEXTJS-SIMULATOR.md](docs/NEXTJS-SIMULATOR.md) for what is simulated.
+
+### Export a Next.js challenge as a real project
+
+Every Next.js challenge has an **Export** button above the editor. It downloads your current files as a zip with a real Next.js project: the files at the same paths, `package.json` with pinned versions (Next.js, React, Tailwind CSS and the world's libraries), `next.config.mjs`, the Tailwind setup, `jsconfig.json` or `tsconfig.json` (in TS mode) with the `@/` and `shopverse` aliases, `lib/shopverse.js` (the same fake store) and a README.
+
+```bash
+unzip levelup-w17-10.zip && cd levelup-w17-10
+npm install
+npm run dev        # http://localhost:3000
+```
+
+It needs Node.js 20.9 or newer. The zip is built in the browser, so it works offline; nothing is uploaded.
 
 ### Suggested study plan (about 3 weeks at 1–1.5 h/day)
 

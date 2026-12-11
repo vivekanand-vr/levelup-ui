@@ -3,6 +3,8 @@ export const lesson: string = `
 
 <div class="warn"><b>A simulator, not real Next.js.</b> Next.js needs Node.js and a build, so it cannot run in this page. The challenges run in a small simulator that follows the App Router's rules: the same files, imports (<code>next/link</code>, <code>next/navigation</code>, …) and behaviour, with an address bar above the preview. Everything you learn applies to a real project; what is not simulated (caching, middleware, route handlers, a real server…) is listed in the simulator notes (<code>docs/NEXTJS-SIMULATOR.md</code> in the project). To try the real thing: <code>npx create-next-app@latest</code>, and keep <a href="https://nextjs.org/docs/app" target="_blank" rel="noreferrer">the Next.js docs</a> at hand.</div>
 
+<div class="tip"><b>Run it for real.</b> Every Next.js challenge has an <b>Export</b> button above the editor. It downloads your current files as a real Next.js project (App Router, Tailwind, pinned versions, a <code>shopverse</code> module with the same fake store). Unzip it, run <code>npm install</code> and then <code>npm run dev</code>, and open <code>http://localhost:3000</code>: you see the framework behind the simulator, with your code. It needs Node.js 20.9 or newer, and nothing is uploaded: the zip is built in your browser.</div>
+
 <h2>1. Folders are URLs</h2>
 <p>Routes are defined by the file system. A folder inside <code>app/</code> is a URL segment, and a <code>page.jsx</code> in it makes that URL a page. Other special file names add layouts and the loading, error and not-found screens:</p>
 <div data-example="tree"></div>

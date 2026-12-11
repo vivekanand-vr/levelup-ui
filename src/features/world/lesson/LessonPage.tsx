@@ -4,13 +4,20 @@ import { Icon } from "@/components/ui/Icon";
 import { Tile } from "@/components/ui/Tile";
 import { useAppSelector } from "@/store/hooks";
 import { selectSolved } from "@/store/selectors";
-import { useWorld } from "../useWorld";
+import { useWorld, useWorldContent } from "../useWorld";
+import { WorldLoading } from "../WorldLoading";
 import { LessonContent } from "./LessonContent";
+import { LessonProvider, lessonComponents } from "./lessonComponents";
 
 export function LessonPage() {
   const world = useWorld();
+  const content = useWorldContent();
   const solved = useAppSelector(selectSolved);
   const firstOpen = world.challenges.find((c) => !solved[c.id]) ?? world.challenges[0];
+
+  if (content.status !== "ready") return <WorldLoading content={content} what="the lesson" />;
+  const { lesson: Lesson, examples } = content.world;
+  const libs = world.libs ?? [];
 
   return (
     <Card className="prose-rq max-w-[860px]">
@@ -19,7 +26,13 @@ export function LessonPage() {
         <Tile icon={world.icon} />
         {world.title}
       </h1>
-      <LessonContent html={world.lesson} examples={world.examples} libs={world.libs} />
+      {typeof Lesson === "string" ? (
+        <LessonContent html={Lesson} examples={examples} libs={libs} />
+      ) : (
+        <LessonProvider value={{ examples, libs }}>
+          <Lesson components={lessonComponents} />
+        </LessonProvider>
+      )}
       {firstOpen && (
         <div className="mt-7 flex flex-wrap items-center gap-1.5">
           <Link

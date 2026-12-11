@@ -1,12 +1,14 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { makeStore } from "@/store";
 import { loadPreloadedState } from "@/store/persistence";
 import { progressImported } from "@/store/progressSlice";
-import { WORLDS } from "@/worlds";
+import { tsSet, unlockAllSet } from "@/store/settingsSlice";
+import { loadWorld, WORLDS } from "@/worlds";
+import { resetWorldCache } from "@/worlds/load";
 import { routes } from "./router";
 
 function mount(path: string, setup?: (store: ReturnType<typeof makeStore>) => void) {
@@ -51,6 +53,18 @@ describe("map", () => {
   });
 });
 
+describe("course complete", () => {
+  it("shows the banner once every required world is cleared, and not before", () => {
+    mount("/");
+    expect(screen.queryByRole("region", { name: "Course complete" })).toBeNull();
+    document.body.innerHTML = "";
+    const everything = Object.fromEntries(WORLDS.filter((w) => !w.optional).flatMap((w) => w.challenges.map((c) => [c.id, { xp: 10, at: 1 }])));
+    mount("/", (store) => store.dispatch(progressImported({ solved: everything })));
+    expect(screen.getByRole("region", { name: "Course complete" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /download your capstone/i })).toBeInTheDocument();
+  });
+});
+
 describe("routing", () => {
   it("sends a locked world back to the map", () => {
     const { router } = mount("/w/5/lesson");
@@ -73,12 +87,77 @@ describe("routing", () => {
 });
 
 describe("lesson", () => {
-  it("renders the authored HTML and puts a live example block in each slot", async () => {
-    mount("/w/0/lesson");
-    const world = WORLDS[0];
-    const slots = (world.lesson.match(/data-example="/g) ?? []).length;
+  it("renders an HTML lesson and puts a live example block in each slot", async () => {
+    mount("/w/1/lesson", (store) => store.dispatch(unlockAllSet(true)));
+    const world = await loadWorld(1);
+    expect(typeof world.lesson).toBe("string");
+    const slots = ((world.lesson as string).match(/data-example="/g) ?? []).length;
     expect(slots).toBeGreaterThan(0);
-    expect(await screen.findAllByRole("button", { name: /playground/i })).not.toHaveLength(0);
-    expect(screen.getAllByText(/^App\.jsx$/).length).toBeGreaterThan(0);
+    const lesson = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>(".prose-rq");
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    await waitFor(() => expect(within(lesson).getAllByRole("button", { name: /playground/i })).toHaveLength(slots));
+  });
+});
+
+describe("an MDX lesson (World 0)", () => {
+  it("renders Markdown, a table, callouts and a live example block per <Example>, without injected HTML", async () => {
+    mount("/w/0/lesson");
+    const world = await loadWorld(0);
+    expect(typeof world.lesson).toBe("function");
+    expect(await screen.findByRole("heading", { name: "1. What is React?" })).toBeInTheDocument();
+    const lesson = document.querySelector<HTMLElement>(".prose-rq") as HTMLElement;
+    expect(within(lesson).getByRole("table")).toBeInTheDocument();
+    expect(within(lesson).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Rule", "HTML", "JSX"]);
+    expect(within(lesson).getByText(/Double braces in/)).toBeInTheDocument();
+    expect(within(lesson).getAllByRole("button", { name: /^playground$/i })).toHaveLength(Object.keys(world.examples).length);
+  });
+
+  it("shows the TypeScript note only in TypeScript mode", async () => {
+    const { store } = mount("/w/0/lesson");
+    await screen.findByRole("heading", { name: "1. What is React?" });
+    expect(screen.queryByText(/In TypeScript mode the files are/)).toBeNull();
+    act(() => void store.dispatch(tsSet(true)));
+    expect(await screen.findByText(/In TypeScript mode the files are/)).toBeInTheDocument();
+  });
+});
+
+describe("loading a world's content", () => {
+  it("shows a loading state until the chunk arrives, then the lesson", async () => {
+    resetWorldCache();
+    mount("/w/0/lesson");
+    // the sidebar comes from the manifest at once; the lesson is a separate download
+    expect(screen.getByRole("complementary")).toBeInTheDocument();
+    expect(screen.getByText("Loading the lesson…")).toBeInTheDocument();
+    expect(await screen.findByText(/World 0 · Lesson/)).toBeInTheDocument();
+    expect(screen.queryByText("Loading the lesson…")).toBeNull();
+  });
+
+  it("opens a deep link to a challenge on a cold load", async () => {
+    resetWorldCache();
+    const challenge = WORLDS[0].challenges[2];
+    const { router } = mount(`/w/0/c/${challenge.id}`);
+    expect(screen.getByText("Loading the challenge…")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: challenge.title })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe(`/w/0/c/${challenge.id}`);
+  });
+
+  it("goes to the lesson for a challenge id that does not exist, without loading anything", () => {
+    resetWorldCache();
+    const { router } = mount("/w/0/c/w0-nope");
+    expect(router.state.location.pathname).toBe("/w/0/lesson");
+  });
+
+  it("offers to try again when the chunk cannot be fetched", async () => {
+    resetWorldCache();
+    const load = await import("@/worlds/load");
+    const spy = vi.spyOn(load, "loadWorld").mockRejectedValueOnce(new Error("Failed to fetch dynamically imported module"));
+    mount("/w/0/lesson");
+    expect(await screen.findByText(/could not load the lesson/i)).toBeInTheDocument();
+    spy.mockRestore();
+    await userEvent.click(screen.getByRole("button", { name: /try again/i }));
+    expect(await screen.findByText(/World 0 · Lesson/)).toBeInTheDocument();
   });
 });

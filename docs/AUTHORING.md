@@ -19,7 +19,7 @@ src/worlds/w04-state/
 ```
 
 - **Add a world:** create the folder with these files, then add its import to the list in `src/worlds/index.ts`.
-- **World ids:** worlds are ordered by `id`, unlocking follows that order, and saved progress is keyed by challenge ids (`w4-03`). Never renumber a world: give a new world the next free id (the folder and challenge ids follow it, `w20-01`), and add it to an act in `src/features/map/journey.ts`.
+- **World ids:** saved progress is keyed by challenge ids (`w4-03`), so never renumber a world: give a new world the next free id (the folder and challenge ids follow it, `w24-01`), add it to an act in `src/features/map/journey.ts`, and place it on the map with `order` (see "Loading, the manifest and `order`" below). Unlocking follows map order.
 - **Add a challenge:** create `challenges/NN-title.ts` and add it to `challenges/index.ts`.
 
 ```ts
@@ -84,6 +84,42 @@ A challenge whose files include `app/**/page.jsx` is a **Next.js project** and r
 - Tests call `await renderRoute("/products/3")`, which renders the app at that URL and waits for its Server Components; it returns Testing Library's result plus `router` (`router.pathname`, `router.search`, `router.push(…)`). Navigations after a click are asynchronous: use `findBy…` / `waitFor`.
 - Module state (a pretend database in `lib/`) is shared by all the tests of a run: export a reset function and call it at the start of each test.
 - Lesson examples can be Next.js pages too: give them `file: "app/page.jsx"`.
+
+### Lessons: HTML or MDX
+
+A lesson is either an HTML string (`lesson.ts`, described below) or an **MDX** file (`lesson.mdx`): Markdown with components. MDX needs no escaping of `<` and `>` (use backticks), and it takes the lesson components without importing them:
+
+| Markdown / component | Renders as |
+|---|---|
+| `## Heading`, paragraphs, lists, \`code\`, \*\*bold\*\*, GFM tables | the usual lesson typography |
+| `<Example name="counter" />` | the code from `examples.counter`, with **Run** and **Playground** buttons |
+| `<Tip>`, `<Warn>`, `<Info>` | green, amber and violet callouts (leave blank lines around the Markdown inside) |
+| `<TsNote>` | a TypeScript callout, rendered in TS mode only |
+| `<Quiz question="…" options={["a", "b"]} answer={1} explanation="…" />` | a one-question quiz: pick an answer, see whether it is right and why |
+
+```mdx
+## 2. Your first component
+
+<Example name="first" />
+
+<Tip>
+
+Double braces in `style={{ color: "red" }}` are an object inside the braces.
+
+</Tip>
+```
+
+World 0 is written this way (`src/worlds/w00-hello/lesson.mdx`; `index.ts` does `import lesson from "./lesson.mdx"`). To convert another world, run `node tools/lesson-to-mdx.mjs <id>`: it writes a first draft next to `lesson.ts`, which you review by hand, then delete `lesson.ts`. `npm run verify` and `npm test` check that every `<Example name>` exists in `examples.ts` (and that every example is shown) and that the file compiles.
+
+### Loading, the manifest and `order`
+
+The app downloads a world's lesson, examples and challenges only when the world is opened (`src/worlds/load.ts`). What the map needs up front (titles, icons, challenge ids, difficulties) is generated into `src/worlds/manifest.json`. After adding a world or changing a challenge's id, title or difficulty, run `npm run build:worlds` (`npm run build` does it too; `npm test` fails when the manifest is stale). A new world is also listed in `src/worlds/all.ts`, which the verifier uses.
+
+Worlds are placed on the map by `order` (default: the id). Give a world added later an `order` between two others instead of renumbering (`order: 13.5`), and set `optional: true` on a side-path world: it is gated by the previous required world and never gates the next one, so nobody's existing unlocks change.
+
+### Exporting Next.js challenges
+
+The **Export** button on Next.js challenges (`src/export/`) builds a project from the learner's current files and the world's `libs` (pinned versions come from this app's `package.json`; `src/export/dependencies.ts` lists the npm packages behind each sandbox library, so a new sandbox library needs an entry there). A root layout that does not import a stylesheet gets `import "./globals.css"`; a stylesheet imported by the layout gets `@import "tailwindcss";` if it lacks it.
 
 Lesson HTML conventions:
 

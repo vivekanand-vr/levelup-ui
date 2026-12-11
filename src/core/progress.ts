@@ -1,4 +1,4 @@
-import type { Difficulty, World } from "@/worlds";
+import type { Difficulty, WorldSummary } from "@/worlds";
 import { RANKS, UNLOCK_RATIO, XP_BY_DIFFICULTY } from "./constants";
 import type { ProgressState } from "./types";
 
@@ -6,14 +6,23 @@ type Solved = ProgressState["solved"];
 
 export const xpTotal = (solved: Solved): number => Object.values(solved).reduce((sum, v) => sum + (v.xp || 0), 0);
 
-export const solvedIn = (world: World, solved: Solved): number => world.challenges.filter((c) => solved[c.id]).length;
+export const solvedIn = (world: Pick<WorldSummary, "challenges">, solved: Solved): number =>
+  world.challenges.filter((c) => solved[c.id]).length;
 
-/** A world is open when it is the first, "unlock all" is on, or enough of the previous world is solved. */
-export function isWorldUnlocked(worlds: readonly World[], world: World, solved: Solved, unlockAll: boolean): boolean {
-  const i = worlds.indexOf(world);
-  if (i <= 0 || unlockAll) return true;
-  const prev = worlds[i - 1];
-  return solvedIn(prev, solved) >= Math.ceil(prev.challenges.length * UNLOCK_RATIO);
+/**
+ * The world whose progress opens `world`: the nearest earlier world that is not optional. Optional worlds are side
+ * paths, so they never stand between a learner and the next required world; adding one changes nobody's unlocks.
+ */
+export function gateOf(worlds: readonly WorldSummary[], world: WorldSummary): WorldSummary | undefined {
+  for (let i = worlds.indexOf(world) - 1; i >= 0; i--) if (!worlds[i].optional) return worlds[i];
+  return undefined;
+}
+
+/** A world is open when it has no gate, "unlock all" is on, or enough of its gate world is solved. */
+export function isWorldUnlocked(worlds: readonly WorldSummary[], world: WorldSummary, solved: Solved, unlockAll: boolean): boolean {
+  if (unlockAll) return true;
+  const gate = gateOf(worlds, world);
+  return !gate || solvedIn(gate, solved) >= Math.ceil(gate.challenges.length * UNLOCK_RATIO);
 }
 
 /** XP for a first solve: 0 if the solution was revealed, half if hints were used. */

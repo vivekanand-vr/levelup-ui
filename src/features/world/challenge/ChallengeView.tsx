@@ -8,19 +8,22 @@ import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
 import { draftKey, entryOf, solutionFiles, starterFiles, testNames } from "@/core/files";
 import { hintCount } from "@/core/progress";
+import { downloadBytes, exportNextZip } from "@/export/download";
+import { isNextProject } from "@/export/nextProject";
 import { useToast } from "@/hooks/useToast";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
 import { draftCleared, draftSaved, hintShown, solutionRevealed } from "@/store/progressSlice";
-import type { Challenge, Files, World } from "@/worlds";
+import type { Challenge, Files, WorldSummary } from "@/worlds";
 import { Workspace, type WorkspaceHandle } from "../../workspace/Workspace";
 import { useProjectFiles } from "../../workspace/useProjectFiles";
+import { CapstoneSummary } from "./CapstoneSummary";
 import { HintList } from "./HintList";
 import { SolutionsPanel } from "./SolutionsPanel";
 import { TestsPanel } from "./TestsPanel";
 import { useChallengeRun } from "./useChallengeRun";
 
 interface ChallengeViewProps {
-  world: World;
+  world: WorldSummary;
   challenge: Challenge;
   ts: boolean;
 }
@@ -83,6 +86,20 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
     setHintsShown(next);
   }
 
+  const nextProject = isNextProject(project.files);
+
+  /** Download the learner's current files as a real Next.js project (built in the browser, nothing is uploaded). */
+  function exportProject() {
+    try {
+      const name = `levelup-${challenge.id}${ts ? "-ts" : ""}`;
+      const { fileName, bytes } = exportNextZip(project.getFiles(), { ts, libs: world.libs, name, title: `${challenge.title} (${world.title})` });
+      downloadBytes(fileName, bytes);
+      toast(`Downloaded ${fileName}. Unzip it, then npm install && npm run dev`, "download", 5000);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Could not export the project", "triangle-alert");
+    }
+  }
+
   function revealSolution() {
     const { progress } = store.getState();
     if (!progress.solved[challenge.id] && !progress.revealed[challenge.id]) {
@@ -142,6 +159,10 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
         </Feedback>
       )}
 
+      {world.finale && index === world.challenges.length - 1 && solved && (
+        <CapstoneSummary world={world} onExport={nextProject ? exportProject : undefined} />
+      )}
+
       <div ref={workspaceBox} className="scroll-mt-20">
         <Workspace
           ref={workspace}
@@ -167,6 +188,12 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
                 <Icon name="flag" size="sm" />
                 Solution
               </Button>
+              {nextProject && (
+                <Button variant="ghost" size="sm" onClick={exportProject} title="Download this project as a real Next.js app you can run with npm">
+                  <Icon name="download" size="sm" />
+                  Export
+                </Button>
+              )}
               <span className="text-[0.74rem] text-faint max-sm:hidden">
                 <kbd>Ctrl</kbd> <kbd>Enter</kbd>
               </span>

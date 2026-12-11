@@ -3,6 +3,8 @@ export const lesson: string = `
 
 <div class="warn"><b>Simulated.</b> As in World 17, these challenges run in a simulator inside this page: "server" code runs in the same page as the "client" code, and data comes from the fake <code>shopverse</code> store. The rules (what may be a Server Component, what may cross to the client) are enforced as Next.js enforces them. See <a href="https://nextjs.org/docs/app/getting-started/server-and-client-components" target="_blank" rel="noreferrer">Server and Client Components</a> in the Next.js docs.</div>
 
+<div class="tip"><b>See the difference.</b> Use the <b>Export</b> button above any challenge's editor to download it as a real Next.js project (see World 17), then look at the page source in your browser: a Server Component's data is already in the HTML, with no loading state.</div>
+
 <h2>1. Server Components</h2>
 <p>Every component in <code>app/</code> is a <b>Server Component</b> unless its file starts with <code>"use client"</code>. Server Components:</p>
 <ul>

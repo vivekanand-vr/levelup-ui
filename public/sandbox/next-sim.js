@@ -357,9 +357,14 @@
     function track(promise) {
       pending.add(promise);
       // Mark the outcome the way React reads it, so use() of a settled promise does not suspend again
+      // (block bodies: returning `promise` itself would make the derived promise follow it and reject unhandled)
       promise.then(
-        (value) => Object.assign(promise, { status: "fulfilled", value }),
-        (reason) => Object.assign(promise, { status: "rejected", reason }), // shown by the error boundaries
+        (value) => {
+          Object.assign(promise, { status: "fulfilled", value });
+        },
+        (reason) => {
+          Object.assign(promise, { status: "rejected", reason }); // shown by the error boundaries
+        },
       );
       return promise;
     }

@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { JSDOM } from "jsdom";
-import { build } from "esbuild";
+import { loadAllWorlds } from "./load-worlds.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
@@ -93,21 +93,18 @@ function libsForWorld(wd) {
 }
 
 // ---------------------------------------------------------------- load worlds
-// The worlds are TypeScript modules (src/worlds/**). Bundle the registry once with esbuild and evaluate it.
-const bundled = await build({
-  entryPoints: [path.join(ROOT, "src/worlds/index.ts")],
-  bundle: true,
-  format: "cjs",
-  platform: "node",
-  write: false,
-  logLevel: "error",
-});
-const loaded = { exports: {} };
-// eslint-disable-next-line no-new-func
-new Function("module", "exports", bundled.outputFiles[0].text)(loaded, loaded.exports);
-const registry = [...loaded.exports.WORLDS].sort((a, b) => a.id - b.id);
+// The worlds are TypeScript modules (src/worlds/**): bundle the full registry once with esbuild and evaluate it.
+const registry = await loadAllWorlds(ROOT);
 
 // ---------------------------------------------------------------- helpers
+/** The example names a lesson refers to: from the HTML string, or from the world's lesson.mdx source. */
+function lessonExampleNames(wd) {
+  if (typeof wd.lesson === "string") return [...wd.lesson.matchAll(/data-example="([^"]+)"/g)].map((x) => x[1]);
+  const dir = fs.readdirSync(path.join(ROOT, "src/worlds")).find((d) => new RegExp(`^w0*${wd.id}-`).test(d));
+  const file = dir && path.join(ROOT, "src/worlds", dir, "lesson.mdx");
+  if (!file || !fs.existsSync(file)) return [];
+  return [...fs.readFileSync(file, "utf8").matchAll(/<Example\s+name=["']([^"']+)["']/g)].map((x) => x[1]);
+}
 const toTs = (name) => name.replace(/\.jsx$/, ".tsx").replace(/\.js$/, ".ts");
 function filesFor(ch, overrides, ts) {
   const merged = Object.assign({}, ch.files, overrides || {});
@@ -141,8 +138,9 @@ for (const wd of registry) {
   env.libs = resolved.libs; // used by run() and the lesson examples below
 
   // lesson examples: world.examples = { name: "code" | { code, norun, ts, warns } }, placed with <div data-example="name"></div>
+  // (HTML lessons) or <Example name="name" /> (lesson.mdx)
   const exs = wd.examples || {};
-  const refs = [...(wd.lesson || "").matchAll(/data-example="([^"]+)"/g)].map((x) => x[1]);
+  const refs = lessonExampleNames(wd);
   for (const r of refs) if (!exs[r]) err(`world ${wd.id} lesson`, `data-example="${r}" has no entry in examples`);
   for (const k of Object.keys(exs)) if (!refs.includes(k)) warn(`world ${wd.id} lesson`, `example "${k}" is never shown in the lesson`);
   for (const [exName, ex0] of Object.entries(exs)) {

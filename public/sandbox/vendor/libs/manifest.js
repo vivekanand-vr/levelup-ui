@@ -104,5 +104,33 @@ window.RQ_LIB_MANIFEST = {
       "User",
       "X"
     ]
+  },
+  "react-router-dom": {
+    "file": "react-router-dom.3de87b1aba.js",
+    "version": "7.18.7",
+    "modules": [
+      "react-router-dom",
+      "react-router"
+    ],
+    "needs": []
+  },
+  "@tanstack/react-query": {
+    "file": "tanstack-react-query.ad21489f03.js",
+    "version": "5.108.7",
+    "modules": [
+      "@tanstack/react-query"
+    ],
+    "needs": []
+  },
+  "zustand": {
+    "file": "zustand.a1cf7434bb.js",
+    "version": "5.1.0",
+    "modules": [
+      "zustand",
+      "zustand/middleware",
+      "zustand/shallow",
+      "zustand/vanilla"
+    ],
+    "needs": []
   }
 };

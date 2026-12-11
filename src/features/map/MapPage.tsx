@@ -8,6 +8,7 @@ import { useAppSelector } from "@/store/hooks";
 import { selectDays, selectSolved, selectUnlockAll } from "@/store/selectors";
 import { WORLDS } from "@/worlds";
 import { ActSection } from "./ActSection";
+import { CourseComplete } from "./CourseComplete";
 import { groupIntoActs, journey, worldHue } from "./journey";
 import { MapSettings } from "./MapSettings";
 import { PlayerCard } from "./PlayerCard";
@@ -65,7 +66,9 @@ export function MapPage() {
                   <Icon name="play" />
                 </span>
                 <span className="text-left leading-tight">
-                  <span className="block text-[0.95rem] font-semibold">{fresh ? "Start your first world" : "Continue the journey"}</span>
+                  <span className="block text-[0.95rem] font-semibold">
+                    {fresh ? "Start your first world" : path.complete ? "Revisit a world" : "Continue the journey"}
+                  </span>
                   <span className="block max-w-[260px] truncate text-[0.76rem] font-normal opacity-80">
                     World {current.id} · {fresh || !nextChallenge ? current.title : nextChallenge.title}
                   </span>
@@ -96,6 +99,8 @@ export function MapPage() {
           <PlayerCard solved={solved} days={days} path={path} />
         </div>
       </section>
+
+      {path.complete && <CourseComplete />}
 
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -129,7 +134,7 @@ export function MapPage() {
                 hue={worldHue(i, WORLDS.length)}
                 index={i}
                 toUnlock={path.toUnlock(world)}
-                prevId={WORLDS[i - 1]?.id}
+                prevId={path.gate(world)?.id}
                 onOpen={() =>
                   status !== "locked" ? navigate(`/w/${world.id}`) : toast("Solve more of the previous world to unlock this one", "lock")
                 }

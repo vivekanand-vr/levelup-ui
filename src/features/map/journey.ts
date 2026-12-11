@@ -1,7 +1,7 @@
 import { UNLOCK_RATIO } from "@/core/constants";
-import { isWorldUnlocked, solvedIn } from "@/core/progress";
+import { gateOf, isWorldUnlocked, solvedIn } from "@/core/progress";
 import type { ProgressState } from "@/core/types";
-import type { Challenge, World } from "@/worlds";
+import type { ChallengeSummary, WorldSummary } from "@/worlds";
 
 type Solved = ProgressState["solved"];
 
@@ -10,7 +10,7 @@ export interface Act {
   numeral: string;
   title: string;
   blurb: string;
-  worlds: World[];
+  worlds: WorldSummary[];
 }
 
 const ACTS: ReadonlyArray<{ numeral: string; title: string; blurb: string; ids: number[] }> = [
@@ -26,8 +26,8 @@ const ACTS: ReadonlyArray<{ numeral: string; title: string; blurb: string; ids: 
   {
     numeral: "V",
     title: "Ecosystem",
-    blurb: "The libraries real React apps are built with: Redux Toolkit, RTK Query and shadcn/ui.",
-    ids: [14, 15, 16],
+    blurb: "The libraries real React apps are built with: routing, server-state caches, stores and component kits.",
+    ids: [21, 22, 23, 14, 15, 16],
   },
   {
     numeral: "VI",
@@ -35,9 +35,15 @@ const ACTS: ReadonlyArray<{ numeral: string; title: string; blurb: string; ids: 
     blurb: "The App Router: file-based routes and layouts, Server Components, and Server Actions.",
     ids: [17, 18, 19],
   },
+  {
+    numeral: "VII",
+    title: "Capstone",
+    blurb: "Everything at once: a Next.js storefront with shadcn/ui components, a Redux cart and a Server Action checkout.",
+    ids: [20],
+  },
 ];
 
-export function groupIntoActs(worlds: readonly World[]): Act[] {
+export function groupIntoActs(worlds: readonly WorldSummary[]): Act[] {
   const used = new Set<number>();
   const acts: Act[] = ACTS.map(({ ids, ...meta }) => {
     const list = worlds.filter((w) => ids.includes(w.id));
@@ -55,35 +61,41 @@ export const worldHue = (index: number, count: number): number => Math.round(275
 export type WorldStatus = "locked" | "current" | "progress" | "cleared" | "open";
 
 export interface JourneyState {
-  /** The world to continue in: the first unlocked world that is not cleared (the last world when everything is). */
-  current: World;
+  /** The world to continue in: the first unlocked world that is not cleared, skipping optional ones (the last world when everything is). */
+  current: WorldSummary;
   /** The next unsolved challenge in `current`, if any. */
-  nextChallenge: Challenge | undefined;
+  nextChallenge: ChallengeSummary | undefined;
   fresh: boolean;
-  status: (world: World) => WorldStatus;
-  /** How many more solves the previous world needs before `world` opens (0 when open). */
-  toUnlock: (world: World) => number;
+  /** Every required (not optional) world is cleared: the course is complete. */
+  complete: boolean;
+  status: (world: WorldSummary) => WorldStatus;
+  /** The world whose progress opens `world` (none for the first). */
+  gate: (world: WorldSummary) => WorldSummary | undefined;
+  /** How many more solves its gate world needs before `world` opens (0 when open). */
+  toUnlock: (world: WorldSummary) => number;
 }
 
-export function journey(worlds: readonly World[], solved: Solved, unlockAll: boolean): JourneyState {
-  const unlocked = (w: World) => isWorldUnlocked(worlds, w, solved, unlockAll);
-  const cleared = (w: World) => w.challenges.length > 0 && solvedIn(w, solved) === w.challenges.length;
-  const current = worlds.find((w) => unlocked(w) && !cleared(w)) ?? worlds[worlds.length - 1];
+export function journey(worlds: readonly WorldSummary[], solved: Solved, unlockAll: boolean): JourneyState {
+  const unlocked = (w: WorldSummary) => isWorldUnlocked(worlds, w, solved, unlockAll);
+  const cleared = (w: WorldSummary) => w.challenges.length > 0 && solvedIn(w, solved) === w.challenges.length;
+  const required = worlds.filter((w) => !w.optional);
+  const current = required.find((w) => unlocked(w) && !cleared(w)) ?? required[required.length - 1] ?? worlds[worlds.length - 1];
   return {
     current,
     nextChallenge: current.challenges.find((c) => !solved[c.id]),
     fresh: Object.keys(solved).length === 0,
+    complete: required.length > 0 && required.every(cleared),
     status(w) {
       if (!unlocked(w)) return "locked";
       if (cleared(w)) return "cleared";
       if (w === current) return "current";
       return solvedIn(w, solved) > 0 ? "progress" : "open";
     },
+    gate: (w) => gateOf(worlds, w),
     toUnlock(w) {
-      const i = worlds.indexOf(w);
-      if (i <= 0 || unlocked(w)) return 0;
-      const prev = worlds[i - 1];
-      return Math.max(0, Math.ceil(prev.challenges.length * UNLOCK_RATIO) - solvedIn(prev, solved));
+      const gate = gateOf(worlds, w);
+      if (!gate || unlocked(w)) return 0;
+      return Math.max(0, Math.ceil(gate.challenges.length * UNLOCK_RATIO) - solvedIn(gate, solved));
     },
   };
 }

@@ -1,0 +1,74 @@
+You've joined the front-end team of **ShopVerse**, an online store. Over the next worlds you'll build its interface with **React** and style it with **Tailwind CSS**.
+
+## 1. What is React?
+
+React is a JavaScript library for building user interfaces out of **components**. A component is a function that returns what should appear on screen. When the data changes, React works out what changed and updates only those parts of the page.
+
+- **Declarative:** you describe *what* the screen should look like for the current data, not the steps to change the page.
+- **Component-based:** small pieces such as `Button`, `ProductCard` and `Cart` combine into an app.
+- **Just JavaScript:** loops, conditions and variables are plain JavaScript. There's no special template language.
+
+## 2. Your first component
+
+<Example name="first" />
+
+- A component is a function whose name **starts with a capital letter**: `App`, not `app`. React treats lowercase tags such as `<div>` as HTML.
+- It **returns JSX**: the HTML-like syntax inside `return ( … )`.
+- `export default` makes it the file's main export, so other files (and this playground) can use it.
+
+Press **Run** on any example to see it live. **Playground** opens it in the editor so you can change it.
+
+## 3. JSX: HTML-like, but JavaScript
+
+JSX looks like HTML, but it's turned into JavaScript function calls. That gives it a few rules:
+
+| Rule | HTML | JSX |
+| --- | --- | --- |
+| Return **one** root element; wrap siblings in a fragment | — | `<><h1/><p/></>` |
+| Close every tag | `<img>`, `<br>` | `<img />`, `<br />` |
+| `class` is a reserved word in JavaScript | `class="card"` | `className="card"` |
+| Attributes are camelCase | `onclick`, `tabindex` | `onClick`, `tabIndex` |
+| `for` on labels | `for="email"` | `htmlFor="email"` |
+| Inline styles are objects | `style="color: red"` | `style={{ color: "red" }}` |
+| Comments | `<!-- -->` | `{/* comment */}` |
+
+### Curly braces: JavaScript inside JSX
+
+Anything inside `{ }` is a JavaScript **expression**: a variable, a calculation or a function call. Statements such as `if` and `for` are not allowed inside the braces (World 3 shows the alternatives).
+
+<Example name="braces" />
+
+<Tip>
+
+Double braces in `style={{ color: "red" }}` aren't special syntax: the outer braces mean "JavaScript here", and the inner ones are a normal object.
+
+</Tip>
+
+### Fragments
+
+A component must return a single element. To return several siblings without adding an extra `<div>`, wrap them in a **fragment**: `<> … </>`.
+
+<Example name="fragment" />
+
+## 4. Splitting into files: import and export
+
+<Example name="imports" />
+
+- `export default function Header()` makes `Header` the file's default export. Import it with any name: `import Header from "./Header"`.
+- Named exports, `export function Price()`, are imported with braces using the exact name: `import { Price } from "./Price"`.
+- In this playground you can import other files you create, `react`, and the fake store API `shopverse` (see **Store API** in the top bar).
+
+<TsNote>
+
+In TypeScript mode the files are `.tsx`. Components work the same; TypeScript adds **types**. A component's return type is inferred, so you rarely write it. You can annotate it when you want to: `function App(): JSX.Element`. Types are removed before the code runs: the playground checks syntax but doesn't report type errors.
+
+</TsNote>
+
+## 5. How the challenges work
+
+- **Editor (left):** write your code. Some challenges have several files; switch with the tabs.
+- **Preview (right):** updates as you type. **Target** shows what the finished result should look like. The moon icon previews dark mode.
+- **Run tests** (<kbd>Ctrl</kbd> <kbd>Enter</kbd>): automated tests click buttons, type into fields and read the page, like a real user would. They check *behaviour*, so any code that behaves correctly passes.
+- **Console:** `console.log` output from your app appears in the Console tab below the editor.
+- Easy 10 XP, Medium 20, Hard 35, Boss 60. A hint halves the XP; showing the solution gives 0.
+- After solving, **read the other solutions**. Seeing several ways to write the same component is the fastest way to get fluent.

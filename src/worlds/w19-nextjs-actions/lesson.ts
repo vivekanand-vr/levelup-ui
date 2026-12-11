@@ -3,6 +3,8 @@ export const lesson: string = `
 
 <div class="warn"><b>Simulated: no real server.</b> In this sandbox, Server Actions run in the simulator inside this page: a call waits for the fake store's delay (to feel like a network round trip), then runs your function, then re-renders the page if it called <code>revalidatePath</code>. The code is what you would write in a real Next.js app. To run it on a real server, start a project with <code>npx create-next-app@latest</code>; see <a href="https://nextjs.org/docs/app/getting-started/updating-data" target="_blank" rel="noreferrer">Updating data</a> in the Next.js docs.</div>
 
+<div class="tip"><b>On a real server.</b> The <b>Export</b> button above each challenge's editor downloads it as a Next.js project (see World 17): run it with <code>npm install && npm run dev</code> and the same actions run in Node.js, called over the network.</div>
+
 <h2>1. "use server" and &lt;form action&gt;</h2>
 <p><code>"use server"</code> at the top of a file turns its exported async functions into Server Actions (or put it as the first line of a single function). Pass one to a form's <code>action</code>: when the form is submitted, React calls it with the form's <code>FormData</code>. Afterwards, <code>revalidatePath</code> tells Next.js which pages now show stale data, and the current one is re-rendered with the fresh data.</p>
 <div data-example="basic"></div>

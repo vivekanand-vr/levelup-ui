@@ -1,6 +1,6 @@
 import { defineWorld } from "../define";
 import { meta } from "./meta";
-import { lesson } from "./lesson";
+import lesson from "./lesson.mdx";
 import { examples } from "./examples";
 import { challenges } from "./challenges";
 

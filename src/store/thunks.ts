@@ -1,6 +1,6 @@
 import { CHALLENGE_BY_ID } from "@/core/catalog";
 import { dayStr, isWorldUnlocked, xpForSolve } from "@/core/progress";
-import { WORLDS, type World } from "@/worlds";
+import { WORLDS, type WorldSummary } from "@/worlds";
 import type { AppThunk } from "./index";
 import { challengeSolved } from "./progressSlice";
 
@@ -9,7 +9,7 @@ export interface SolveResult {
   first: boolean;
   xp: number;
   /** The first world this solve opened, if any. */
-  newlyUnlocked?: World;
+  newlyUnlocked?: WorldSummary;
 }
 
 /** Record a passing test run: award XP once, extend the streak, and report any world that just unlocked. */

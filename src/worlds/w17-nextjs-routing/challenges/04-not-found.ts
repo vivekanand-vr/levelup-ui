@@ -88,7 +88,7 @@ test("an unknown URL shows the root not-found page", async () => {
         "app/products/[id]/page.jsx": page("if (!product) notFound();"),
         "app/products/[id]/not-found.jsx": notFoundPage,
       },
-      note: "<code>notFound()</code> works like <code>throw</code>: it stops the page and Next.js renders the closest <code>not-found.jsx</code>, with a 404 status on a real server. That is better for users and search engines than an empty page.",
+      note: "<code>notFound()</code> works like <code>throw</code>: it stops the page and Next.js renders the closest <code>not-found.jsx</code>. That is better for users and search engines than an empty page: the response carries a <code>noindex</code> tag, and a 404 status unless a <code>loading.jsx</code> has already started streaming the response (then the status line is already sent as 200).",
     },
   ],
   traps: [
