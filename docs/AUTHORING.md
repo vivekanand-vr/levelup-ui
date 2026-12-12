@@ -19,6 +19,7 @@ src/worlds/w04-state/
 ```
 
 - **Add a world:** create the folder with these files, then add its import to the list in `src/worlds/index.ts`.
+- **World ids:** saved progress is keyed by challenge ids (`w4-03`), so never renumber a world: give a new world the next free id (the folder and challenge ids follow it, `w24-01`), add it to an act in `src/features/map/journey.ts`, and place it on the map with `order` (see "Loading, the manifest and `order`" below). Unlocking follows map order.
 - **Add a challenge:** create `challenges/NN-title.ts` and add it to `challenges/index.ts`.
 
 ```ts
@@ -42,6 +43,83 @@ export const examples: Examples = {
   noisy:  { code: `…`, warns: true },                       // allowed to log React warnings
 };
 ```
+
+### Libraries (`libs`)
+
+Learner code, tests and lesson examples can always import `react`, `react-dom`, `react-dom/client` and `shopverse`.
+A world that needs more lists them in `libs`:
+
+```ts
+// meta.ts
+export const meta: WorldMeta = {
+  id: 14,
+  // …
+  libs: ["@reduxjs/toolkit", "react-redux"],
+};
+```
+
+- The names come from [`src/sandbox/libraries.json`](../src/sandbox/libraries.json), so a typo fails `npm run typecheck`. Each entry lists
+  the import paths it provides (`@reduxjs/toolkit` also provides `@reduxjs/toolkit/query` and `@reduxjs/toolkit/query/react`)
+  and the libraries it needs loaded first.
+- Only the declared libraries can be imported. Anything else fails with `Cannot find module '…'`, in the browser and in the verifier alike.
+- The libraries are downloaded only when a world that uses them is opened. The Playground can import every library.
+- **Adding a library:** `npm install --save-exact <name>`, add an entry to `libraries.json`, then run `npm run build:sandbox`. It bundles
+  the library into `public/sandbox/vendor/libs/` against the sandbox's single copy of React (so hooks from the library work
+  with the learner's components). Commit the generated files.
+- **Fresh state per test.** Modules are shared by all the tests of one run, so a store created at module level keeps its state from test to test.
+  Export a factory instead (for example `makeStore()`), let the app create its store when it mounts, and let tests create their own.
+
+### Files in folders, CSS and the `@/` alias
+
+Challenge files may live in folders (`components/ui/button.jsx`, `lib/utils.js`). Imports resolve like in a bundler: `./x` and `../x` from the importing file, `@/x` from the project root, and a folder import finds its `index` file.
+An imported `.css` file of the project (`import "./globals.css"`) is applied to the preview by the Tailwind browser build, so `@theme`, `@layer` and CSS variables work (World 16 uses this for the shadcn theme). Tests ignore CSS.
+
+### Next.js challenges
+
+A challenge whose files include `app/**/page.jsx` is a **Next.js project** and runs in the simulator (`public/sandbox/next-sim.js`, see [NEXTJS-SIMULATOR.md](NEXTJS-SIMULATOR.md)):
+
+- Files are routes as in the App Router: `app/page.jsx`, `app/layout.jsx`, `app/products/[id]/page.jsx`, `loading.jsx`, `error.jsx`, `not-found.jsx`, route groups `(name)`.
+- `next/link`, `next/navigation`, `next/image`, `next/font/google` and `next/cache` can be imported without declaring anything.
+- Set `entry` to the file the learner works on (the preview always starts at `/` and shows an address bar).
+- Tests call `await renderRoute("/products/3")`, which renders the app at that URL and waits for its Server Components; it returns Testing Library's result plus `router` (`router.pathname`, `router.search`, `router.push(…)`). Navigations after a click are asynchronous: use `findBy…` / `waitFor`.
+- Module state (a pretend database in `lib/`) is shared by all the tests of a run: export a reset function and call it at the start of each test.
+- Lesson examples can be Next.js pages too: give them `file: "app/page.jsx"`.
+
+### Lessons: HTML or MDX
+
+A lesson is either an HTML string (`lesson.ts`, described below) or an **MDX** file (`lesson.mdx`): Markdown with components. MDX needs no escaping of `<` and `>` (use backticks), and it takes the lesson components without importing them:
+
+| Markdown / component | Renders as |
+|---|---|
+| `## Heading`, paragraphs, lists, \`code\`, \*\*bold\*\*, GFM tables | the usual lesson typography |
+| `<Example name="counter" />` | the code from `examples.counter`, with **Run** and **Playground** buttons |
+| `<Tip>`, `<Warn>`, `<Info>` | green, amber and violet callouts (leave blank lines around the Markdown inside) |
+| `<TsNote>` | a TypeScript callout, rendered in TS mode only |
+| `<Quiz question="…" options={["a", "b"]} answer={1} explanation="…" />` | a one-question quiz: pick an answer, see whether it is right and why |
+
+```mdx
+## 2. Your first component
+
+<Example name="first" />
+
+<Tip>
+
+Double braces in `style={{ color: "red" }}` are an object inside the braces.
+
+</Tip>
+```
+
+World 0 is written this way (`src/worlds/w00-hello/lesson.mdx`; `index.ts` does `import lesson from "./lesson.mdx"`). To convert another world, run `node tools/lesson-to-mdx.mjs <id>`: it writes a first draft next to `lesson.ts`, which you review by hand, then delete `lesson.ts`. `npm run verify` and `npm test` check that every `<Example name>` exists in `examples.ts` (and that every example is shown) and that the file compiles.
+
+### Loading, the manifest and `order`
+
+The app downloads a world's lesson, examples and challenges only when the world is opened (`src/worlds/load.ts`). What the map needs up front (titles, icons, challenge ids, difficulties) is generated into `src/worlds/manifest.json`. After adding a world or changing a challenge's id, title or difficulty, run `npm run build:worlds` (`npm run build` does it too; `npm test` fails when the manifest is stale). A new world is also listed in `src/worlds/all.ts`, which the verifier uses.
+
+Worlds are placed on the map by `order` (default: the id). Give a world added later an `order` between two others instead of renumbering (`order: 13.5`), and set `optional: true` on a side-path world: it is gated by the previous required world and never gates the next one, so nobody's existing unlocks change.
+
+### Exporting Next.js challenges
+
+The **Export** button on Next.js challenges (`src/export/`) builds a project from the learner's current files and the world's `libs` (pinned versions come from this app's `package.json`; `src/export/dependencies.ts` lists the npm packages behind each sandbox library, so a new sandbox library needs an entry there). A root layout that does not import a stylesheet gets `import "./globals.css"`; a stylesheet imported by the layout gets `@import "tailwindcss";` if it lacks it.
 
 Lesson HTML conventions:
 
@@ -97,9 +175,10 @@ Tests are plain code calling `test("name", async () => { … })`. These are avai
 | `App`, `mod` | the entry file's default export, and all of its exports |
 | `api` | controls for the fake store: `api.setDelay(ms)`, `api.failNext("msg")`, `api.calls("searchProducts")`, `api.reset()` |
 | `logs` | everything logged with `console.*` during this test: `[{ level, text }]` |
+| `renderRoute(path)` | Next.js challenges only: render the app at a URL (see above) |
 | `sleep(ms)`, `React` | helpers |
 
-Tests can also `import` from the learner's files (for example `import { useToggle } from "./hooks"`), from `react`, `react-dom` and from `shopverse`. Tests and the app share one module instance, so contexts and stores match. In tests, the store API answers after 20 ms instead of 600 ms. Each test has an 8 second time limit, and `findBy…` / `waitFor` wait up to 3 seconds.
+Tests can also `import` from the learner's files (for example `import { useToggle } from "./hooks"`), from `react`, `react-dom`, from `shopverse` and from the world's `libs`. Tests and the app share one module instance, so contexts and stores match. In tests, the store API answers after 20 ms instead of 600 ms. Each test has an 8 second time limit, and `findBy…` / `waitFor` wait up to 3 seconds.
 
 ## Rules for good challenges
 
@@ -121,3 +200,4 @@ The verifier runs in Node with jsdom. It:
 - fails a challenge if its starter already passes, if any solution fails in JavaScript **or** TypeScript mode, or if a trap passes
 - runs every solution twice, to catch flaky timing
 - checks that every lesson example renders without errors or React warnings
+- offers each world only the libraries it declares in `libs`, and reports a declared library that is not installed

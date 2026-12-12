@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/cn";
 import { useAppSelector } from "@/store/hooks";
 import { selectRevealed, selectSolved, selectUnlockAll } from "@/store/selectors";
-import { WORLDS, type World } from "@/worlds";
+import { WORLDS, type WorldSummary } from "@/worlds";
 
 interface ItemProps {
   /** A route to link to. Without it the item is a button that runs `onClick`. */
@@ -48,7 +48,7 @@ function Item({ to, onClick, active, status, trailing, title, children }: ItemPr
 const Separator = () => <div className="mx-2.5 my-2 h-px bg-line" />;
 
 /** Lesson + challenge list of a world, with solved / revealed marks. Collapsible on small screens. */
-export function WorldSidebar({ world }: { world: World }) {
+export function WorldSidebar({ world }: { world: WorldSummary }) {
   const solved = useAppSelector(selectSolved);
   const revealed = useAppSelector(selectRevealed);
   const unlockAll = useAppSelector(selectUnlockAll);

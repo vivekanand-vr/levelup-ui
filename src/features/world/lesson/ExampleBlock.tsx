@@ -8,17 +8,17 @@ import { usePreview } from "@/sandbox/usePreview";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { playgroundSaved } from "@/store/progressSlice";
 import { selectTs } from "@/store/selectors";
-import type { ExampleSpec } from "@/worlds";
+import type { ExampleSpec, LibraryName } from "@/worlds";
 
 /** Inline preview of an example: a sandbox iframe that grows to fit its content (between 60 and 520 px). */
-function ExamplePreview({ fileName, code }: { fileName: string; code: string }) {
+function ExamplePreview({ fileName, code, libs }: { fileName: string; code: string; libs: readonly LibraryName[] }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(80);
   const preview = usePreview(iframeRef, { onHeight: (h) => setHeight(Math.min(Math.max(h, 60), 520)) });
 
   useEffect(() => {
-    preview.run({ [fileName]: code }, fileName);
-  }, [preview, fileName, code]);
+    preview.run({ [fileName]: code }, fileName, libs);
+  }, [preview, fileName, code, libs]);
 
   return (
     <div className="border-t border-line bg-white">
@@ -27,8 +27,11 @@ function ExamplePreview({ fileName, code }: { fileName: string; code: string }) 
   );
 }
 
-/** A code sample from a lesson: highlighted code with Run (inline preview) and Playground (open in the editor) buttons. */
-export function ExampleBlock({ spec }: { spec: ExampleSpec }) {
+/**
+ * A code sample from a lesson: highlighted code with Run (inline preview) and Playground (open in the editor) buttons.
+ * `libs`: the world's optional libraries, which the sample may import.
+ */
+export function ExampleBlock({ spec, libs }: { spec: ExampleSpec; libs: readonly LibraryName[] }) {
   const ts = useAppSelector(selectTs);
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
@@ -65,7 +68,7 @@ export function ExampleBlock({ spec }: { spec: ExampleSpec }) {
         </>
       }
     >
-      {running && <ExamplePreview fileName={fileName} code={example.code} />}
+      {running && <ExamplePreview fileName={fileName} code={example.code} libs={libs} />}
     </CodeFrame>
   );
 }

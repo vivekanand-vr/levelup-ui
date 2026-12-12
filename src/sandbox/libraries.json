@@ -1,0 +1,115 @@
+{
+  "react-redux": {
+    "modules": [
+      "react-redux"
+    ],
+    "needs": []
+  },
+  "@reduxjs/toolkit": {
+    "modules": [
+      "@reduxjs/toolkit",
+      "@reduxjs/toolkit/react",
+      "@reduxjs/toolkit/query",
+      "@reduxjs/toolkit/query/react"
+    ],
+    "needs": [
+      "react-redux"
+    ]
+  },
+  "clsx": {
+    "modules": [
+      "clsx"
+    ],
+    "needs": []
+  },
+  "tailwind-merge": {
+    "modules": [
+      "tailwind-merge"
+    ],
+    "needs": []
+  },
+  "class-variance-authority": {
+    "modules": [
+      "class-variance-authority"
+    ],
+    "needs": [
+      "clsx"
+    ]
+  },
+  "@radix-ui": {
+    "modules": [
+      "@radix-ui/react-slot",
+      "@radix-ui/react-label",
+      "@radix-ui/react-dialog",
+      "@radix-ui/react-select"
+    ],
+    "needs": []
+  },
+  "lucide-react": {
+    "modules": [
+      "lucide-react"
+    ],
+    "needs": [],
+    "pick": [
+      "ArrowLeft",
+      "ArrowRight",
+      "Bell",
+      "Check",
+      "ChevronDown",
+      "ChevronLeft",
+      "ChevronRight",
+      "ChevronUp",
+      "CircleAlert",
+      "CircleCheck",
+      "Copy",
+      "CreditCard",
+      "Eye",
+      "Filter",
+      "Heart",
+      "House",
+      "Info",
+      "LoaderCircle",
+      "Loader2",
+      "LogOut",
+      "Mail",
+      "Menu",
+      "Minus",
+      "Moon",
+      "Package",
+      "Plus",
+      "Search",
+      "Settings",
+      "ShoppingCart",
+      "Star",
+      "Sun",
+      "Tag",
+      "Trash2",
+      "TriangleAlert",
+      "Truck",
+      "User",
+      "X"
+    ]
+  },
+  "react-router-dom": {
+    "modules": [
+      "react-router-dom",
+      "react-router"
+    ],
+    "needs": []
+  },
+  "@tanstack/react-query": {
+    "modules": [
+      "@tanstack/react-query"
+    ],
+    "needs": []
+  },
+  "zustand": {
+    "modules": [
+      "zustand",
+      "zustand/middleware",
+      "zustand/shallow",
+      "zustand/vanilla"
+    ],
+    "needs": []
+  }
+}

@@ -1,0 +1,1590 @@
+[
+  {
+    "id": 0,
+    "title": "Hello, React",
+    "icon": "atom",
+    "tagline": "What React is, components, JSX and its rules, and how this playground works.",
+    "keywords": [
+      "component",
+      "JSX",
+      "export default",
+      "import",
+      "{ }",
+      "className",
+      "style",
+      "<></>"
+    ],
+    "challenges": [
+      {
+        "id": "w0-01",
+        "title": "Hello, ShopVerse",
+        "difficulty": 1
+      },
+      {
+        "id": "w0-02",
+        "title": "Expressions in braces",
+        "difficulty": 1
+      },
+      {
+        "id": "w0-03",
+        "title": "Two siblings, no wrapper",
+        "difficulty": 1
+      },
+      {
+        "id": "w0-04",
+        "title": "className and style",
+        "difficulty": 1
+      },
+      {
+        "id": "w0-05",
+        "title": "Components in their own files",
+        "difficulty": 2
+      },
+      {
+        "id": "w0-06",
+        "title": "BOSS: A static product card",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 1,
+    "title": "Tailwind CSS Essentials",
+    "icon": "palette",
+    "tagline": "Style components with utility classes: spacing, colour, type, flex, grid, states, dark mode and responsive design.",
+    "keywords": [
+      "p-4",
+      "text-xl",
+      "bg-blue-600",
+      "flex",
+      "grid",
+      "hover:",
+      "md:",
+      "dark:",
+      "group",
+      "w-[37px]"
+    ],
+    "challenges": [
+      {
+        "id": "w1-01",
+        "title": "A badge",
+        "difficulty": 1
+      },
+      {
+        "id": "w1-02",
+        "title": "Sale headline",
+        "difficulty": 1
+      },
+      {
+        "id": "w1-03",
+        "title": "Card surface",
+        "difficulty": 1
+      },
+      {
+        "id": "w1-04",
+        "title": "Header bar with flexbox",
+        "difficulty": 2
+      },
+      {
+        "id": "w1-05",
+        "title": "Responsive product grid",
+        "difficulty": 2
+      },
+      {
+        "id": "w1-06",
+        "title": "Button states",
+        "difficulty": 2
+      },
+      {
+        "id": "w1-07",
+        "title": "Dark mode card",
+        "difficulty": 2
+      },
+      {
+        "id": "w1-08",
+        "title": "Stock badge with conditional classes",
+        "difficulty": 3
+      },
+      {
+        "id": "w1-09",
+        "title": "BOSS: Responsive product card",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 2,
+    "title": "Props: Passing Data",
+    "icon": "component",
+    "tagline": "Make components reusable: pass data, children and callbacks in, and compose small pieces into bigger ones.",
+    "keywords": [
+      "props",
+      "{ name }",
+      "defaults",
+      "children",
+      "onAdd",
+      "{...rest}",
+      "variant",
+      "composition"
+    ],
+    "challenges": [
+      {
+        "id": "w2-01",
+        "title": "Greet by name",
+        "difficulty": 1
+      },
+      {
+        "id": "w2-02",
+        "title": "Price with a default currency",
+        "difficulty": 1
+      },
+      {
+        "id": "w2-03",
+        "title": "A Card with children",
+        "difficulty": 2
+      },
+      {
+        "id": "w2-04",
+        "title": "Tell the parent: callback props",
+        "difficulty": 2
+      },
+      {
+        "id": "w2-05",
+        "title": "Button variants",
+        "difficulty": 2
+      },
+      {
+        "id": "w2-06",
+        "title": "Forward the rest",
+        "difficulty": 2
+      },
+      {
+        "id": "w2-07",
+        "title": "Layout slots",
+        "difficulty": 2
+      },
+      {
+        "id": "w2-08",
+        "title": "Don't touch the props",
+        "difficulty": 2
+      },
+      {
+        "id": "w2-09",
+        "title": "Passing data down",
+        "difficulty": 3
+      },
+      {
+        "id": "w2-10",
+        "title": "BOSS: A reusable ProductCard",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 3,
+    "title": "Lists & Conditional Rendering",
+    "icon": "list",
+    "tagline": "Turn arrays into UI with map and key, and show the right thing for every situation.",
+    "keywords": [
+      "map",
+      "key",
+      "filter",
+      "sort",
+      "? :",
+      "&&",
+      "null",
+      "early return",
+      "<Fragment key>"
+    ],
+    "challenges": [
+      {
+        "id": "w3-01",
+        "title": "The product list",
+        "difficulty": 1
+      },
+      {
+        "id": "w3-02",
+        "title": "Only one category",
+        "difficulty": 1
+      },
+      {
+        "id": "w3-03",
+        "title": "Cheapest first, without mutating",
+        "difficulty": 2
+      },
+      {
+        "id": "w3-04",
+        "title": "Nothing found",
+        "difficulty": 1
+      },
+      {
+        "id": "w3-05",
+        "title": "Stock label",
+        "difficulty": 2
+      },
+      {
+        "id": "w3-06",
+        "title": "The stray zero",
+        "difficulty": 2
+      },
+      {
+        "id": "w3-07",
+        "title": "Order status pills",
+        "difficulty": 2
+      },
+      {
+        "id": "w3-08",
+        "title": "Notes that stick",
+        "difficulty": 3
+      },
+      {
+        "id": "w3-09",
+        "title": "Grouped by category",
+        "difficulty": 3
+      },
+      {
+        "id": "w3-10",
+        "title": "BOSS: The product grid",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 4,
+    "title": "State & Events",
+    "icon": "toggle-left",
+    "tagline": "Make components interactive: respond to clicks and typing, and remember things between renders.",
+    "keywords": [
+      "onClick",
+      "onChange",
+      "useState",
+      "updater fn",
+      "immutable updates",
+      "lifting state up",
+      "derived values"
+    ],
+    "challenges": [
+      {
+        "id": "w4-01",
+        "title": "Add to cart counter",
+        "difficulty": 1
+      },
+      {
+        "id": "w4-02",
+        "title": "Say hello",
+        "difficulty": 1
+      },
+      {
+        "id": "w4-03",
+        "title": "Reward points",
+        "difficulty": 2
+      },
+      {
+        "id": "w4-04",
+        "title": "Like button",
+        "difficulty": 1
+      },
+      {
+        "id": "w4-05",
+        "title": "Quantity stepper",
+        "difficulty": 2
+      },
+      {
+        "id": "w4-06",
+        "title": "Shipping address",
+        "difficulty": 2
+      },
+      {
+        "id": "w4-07",
+        "title": "Wishlist: add and remove",
+        "difficulty": 2
+      },
+      {
+        "id": "w4-08",
+        "title": "Packing checklist",
+        "difficulty": 3
+      },
+      {
+        "id": "w4-09",
+        "title": "Search without extra state",
+        "difficulty": 2
+      },
+      {
+        "id": "w4-10",
+        "title": "Lifting state up",
+        "difficulty": 3
+      },
+      {
+        "id": "w4-11",
+        "title": "Product tabs",
+        "difficulty": 2
+      },
+      {
+        "id": "w4-12",
+        "title": "FAQ accordion",
+        "difficulty": 2
+      },
+      {
+        "id": "w4-13",
+        "title": "BOSS: The shopping cart",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 5,
+    "title": "Forms & User Input",
+    "icon": "text-cursor-input",
+    "tagline": "Controlled inputs, one handler for many fields, submitting, validating and lifting form state up.",
+    "keywords": [
+      "value + onChange",
+      "checked",
+      "<select>",
+      "onSubmit",
+      "preventDefault",
+      "htmlFor",
+      "validation",
+      "FormData"
+    ],
+    "challenges": [
+      {
+        "id": "w5-01",
+        "title": "Hello, whoever you are",
+        "difficulty": 1
+      },
+      {
+        "id": "w5-02",
+        "title": "Quantity and total",
+        "difficulty": 1
+      },
+      {
+        "id": "w5-03",
+        "title": "Shipping options",
+        "difficulty": 2
+      },
+      {
+        "id": "w5-04",
+        "title": "Pick a payment method",
+        "difficulty": 1
+      },
+      {
+        "id": "w5-05",
+        "title": "One handler, many fields",
+        "difficulty": 2
+      },
+      {
+        "id": "w5-06",
+        "title": "Subscribe to the newsletter",
+        "difficulty": 2
+      },
+      {
+        "id": "w5-07",
+        "title": "Sign-up validation",
+        "difficulty": 3
+      },
+      {
+        "id": "w5-08",
+        "title": "Apply a coupon",
+        "difficulty": 2
+      },
+      {
+        "id": "w5-09",
+        "title": "Live product search",
+        "difficulty": 2
+      },
+      {
+        "id": "w5-10",
+        "title": "Lift the filter up",
+        "difficulty": 3
+      },
+      {
+        "id": "w5-11",
+        "title": "Feedback with FormData",
+        "difficulty": 2
+      },
+      {
+        "id": "w5-12",
+        "title": "BOSS: Checkout address form",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 6,
+    "title": "Effects & Data Fetching",
+    "icon": "refresh-cw",
+    "tagline": "Sync with the outside world: titles, timers, listeners and the store API, with loading, errors and race conditions.",
+    "keywords": [
+      "useEffect",
+      "dependencies",
+      "cleanup",
+      "StrictMode",
+      "setInterval",
+      "addEventListener",
+      "loading / error",
+      "race conditions"
+    ],
+    "challenges": [
+      {
+        "id": "w6-01",
+        "title": "Cart count in the tab title",
+        "difficulty": 1
+      },
+      {
+        "id": "w6-02",
+        "title": "Load the categories once",
+        "difficulty": 2
+      },
+      {
+        "id": "w6-03",
+        "title": "Deal countdown",
+        "difficulty": 2
+      },
+      {
+        "id": "w6-04",
+        "title": "Track the window width",
+        "difficulty": 2
+      },
+      {
+        "id": "w6-05",
+        "title": "Close the cart with Escape",
+        "difficulty": 2
+      },
+      {
+        "id": "w6-06",
+        "title": "A product page",
+        "difficulty": 2
+      },
+      {
+        "id": "w6-07",
+        "title": "Loading, error and Try again",
+        "difficulty": 3
+      },
+      {
+        "id": "w6-08",
+        "title": "Refetch when the category changes",
+        "difficulty": 2
+      },
+      {
+        "id": "w6-09",
+        "title": "Fix the search race condition",
+        "difficulty": 3
+      },
+      {
+        "id": "w6-10",
+        "title": "You don't need an effect for that",
+        "difficulty": 2
+      },
+      {
+        "id": "w6-11",
+        "title": "BOSS: Product reviews browser",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 7,
+    "title": "Refs & the DOM",
+    "icon": "crosshair",
+    "tagline": "Reach the real DOM (focus, select, scroll, measure) and keep values that shouldn't re-render.",
+    "keywords": [
+      "useRef",
+      "ref={…}",
+      ".current",
+      "focus()",
+      "scrollIntoView",
+      "ref callback",
+      "ref as a prop",
+      "useImperativeHandle"
+    ],
+    "challenges": [
+      {
+        "id": "w7-01",
+        "title": "Focus the search box",
+        "difficulty": 1
+      },
+      {
+        "id": "w7-02",
+        "title": "Ready to type",
+        "difficulty": 1
+      },
+      {
+        "id": "w7-03",
+        "title": "Select the coupon",
+        "difficulty": 2
+      },
+      {
+        "id": "w7-04",
+        "title": "Jump to reviews",
+        "difficulty": 2
+      },
+      {
+        "id": "w7-05",
+        "title": "Count hovers quietly",
+        "difficulty": 2
+      },
+      {
+        "id": "w7-06",
+        "title": "Autosave the order note",
+        "difficulty": 3
+      },
+      {
+        "id": "w7-07",
+        "title": "A search box that accepts a ref",
+        "difficulty": 2
+      },
+      {
+        "id": "w7-08",
+        "title": "Gallery remote control",
+        "difficulty": 3
+      },
+      {
+        "id": "w7-09",
+        "title": "BOSS: The checkout stopwatch",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 8,
+    "title": "Context & Reducers",
+    "icon": "share-2",
+    "tagline": "Share data across the whole app without prop drilling, and manage complex state with reducers.",
+    "keywords": [
+      "createContext",
+      "useContext",
+      "<Context value>",
+      "Provider",
+      "custom hook",
+      "useReducer",
+      "dispatch",
+      "action"
+    ],
+    "challenges": [
+      {
+        "id": "w8-01",
+        "title": "No more prop drilling",
+        "difficulty": 2
+      },
+      {
+        "id": "w8-02",
+        "title": "A sensible default",
+        "difficulty": 1
+      },
+      {
+        "id": "w8-03",
+        "title": "A theme switch for the whole store",
+        "difficulty": 2
+      },
+      {
+        "id": "w8-04",
+        "title": "Fail loudly outside the provider",
+        "difficulty": 2
+      },
+      {
+        "id": "w8-05",
+        "title": "Stock counter with a reducer",
+        "difficulty": 2
+      },
+      {
+        "id": "w8-06",
+        "title": "Wishlist reducer",
+        "difficulty": 2
+      },
+      {
+        "id": "w8-07",
+        "title": "Sign in once, use everywhere",
+        "difficulty": 3
+      },
+      {
+        "id": "w8-08",
+        "title": "The shopping cart store",
+        "difficulty": 3
+      },
+      {
+        "id": "w8-09",
+        "title": "Buttons that don't re-render",
+        "difficulty": 3
+      },
+      {
+        "id": "w8-10",
+        "title": "BOSS: Cart with quantities and checkout",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 9,
+    "title": "Custom Hooks",
+    "icon": "anchor",
+    "tagline": "Package stateful logic into your own use… functions and reuse it across components.",
+    "keywords": [
+      "rules of hooks",
+      "useToggle",
+      "useCounter",
+      "useLocalStorage",
+      "useDebounce",
+      "useFetch",
+      "cleanup",
+      "as const"
+    ],
+    "challenges": [
+      {
+        "id": "w9-01",
+        "title": "useToggle",
+        "difficulty": 1
+      },
+      {
+        "id": "w9-02",
+        "title": "Break no rules",
+        "difficulty": 2
+      },
+      {
+        "id": "w9-03",
+        "title": "useCounter with limits",
+        "difficulty": 2
+      },
+      {
+        "id": "w9-04",
+        "title": "useLocalStorage",
+        "difficulty": 3
+      },
+      {
+        "id": "w9-05",
+        "title": "useDebounce",
+        "difficulty": 3
+      },
+      {
+        "id": "w9-06",
+        "title": "useProduct: loading, errors and races",
+        "difficulty": 3
+      },
+      {
+        "id": "w9-07",
+        "title": "useWindowSize",
+        "difficulty": 2
+      },
+      {
+        "id": "w9-08",
+        "title": "usePrevious",
+        "difficulty": 2
+      },
+      {
+        "id": "w9-09",
+        "title": "Click outside and Escape",
+        "difficulty": 3
+      },
+      {
+        "id": "w9-10",
+        "title": "BOSS: Search with your own hooks",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 10,
+    "title": "Rendering & Performance",
+    "icon": "gauge",
+    "tagline": "Understand when components re-render, and the tools to stop unnecessary work.",
+    "keywords": [
+      "re-render",
+      "key reset",
+      "React.memo",
+      "useMemo",
+      "useCallback",
+      "children",
+      "split context",
+      "Profiler"
+    ],
+    "challenges": [
+      {
+        "id": "w10-01",
+        "title": "Reset with a key",
+        "difficulty": 2
+      },
+      {
+        "id": "w10-02",
+        "title": "Move state down",
+        "difficulty": 2
+      },
+      {
+        "id": "w10-03",
+        "title": "Pass children instead",
+        "difficulty": 2
+      },
+      {
+        "id": "w10-04",
+        "title": "React.memo",
+        "difficulty": 2
+      },
+      {
+        "id": "w10-05",
+        "title": "useCallback for memoized children",
+        "difficulty": 3
+      },
+      {
+        "id": "w10-06",
+        "title": "useMemo for an expensive sort",
+        "difficulty": 2
+      },
+      {
+        "id": "w10-07",
+        "title": "Same position, same state",
+        "difficulty": 2
+      },
+      {
+        "id": "w10-08",
+        "title": "Split the context",
+        "difficulty": 3
+      },
+      {
+        "id": "w10-09",
+        "title": "BOSS: Tune the catalog page",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 11,
+    "title": "Advanced Patterns",
+    "icon": "puzzle",
+    "tagline": "Composition, compound components, render props, portals, error boundaries and lazy loading.",
+    "keywords": [
+      "children",
+      "slots",
+      "compound components",
+      "render props",
+      "HOC",
+      "controlled",
+      "createPortal",
+      "error boundary",
+      "lazy",
+      "Suspense",
+      "as prop"
+    ],
+    "challenges": [
+      {
+        "id": "w11-01",
+        "title": "Slots: a card with a footer",
+        "difficulty": 2
+      },
+      {
+        "id": "w11-02",
+        "title": "A render-prop Toggle",
+        "difficulty": 2
+      },
+      {
+        "id": "w11-03",
+        "title": "Controlled or uncontrolled? Both.",
+        "difficulty": 3
+      },
+      {
+        "id": "w11-04",
+        "title": "Compound accordion",
+        "difficulty": 3
+      },
+      {
+        "id": "w11-05",
+        "title": "A modal in a portal",
+        "difficulty": 3
+      },
+      {
+        "id": "w11-06",
+        "title": "An error boundary with retry",
+        "difficulty": 3
+      },
+      {
+        "id": "w11-07",
+        "title": "Lazy-loaded reviews",
+        "difficulty": 2
+      },
+      {
+        "id": "w11-08",
+        "title": "A polymorphic Button",
+        "difficulty": 2
+      },
+      {
+        "id": "w11-09",
+        "title": "A higher-order component",
+        "difficulty": 2
+      },
+      {
+        "id": "w11-10",
+        "title": "BOSS: Product page with tabs and a modal",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 12,
+    "title": "Modern React 19",
+    "icon": "zap",
+    "tagline": "Transitions, use(), Actions, useActionState, useFormStatus, useOptimistic, ref as a prop and metadata.",
+    "keywords": [
+      "useTransition",
+      "useDeferredValue",
+      "use",
+      "<form action>",
+      "useActionState",
+      "useFormStatus",
+      "useOptimistic",
+      "ref prop",
+      "<title>"
+    ],
+    "challenges": [
+      {
+        "id": "w12-01",
+        "title": "Async transitions",
+        "difficulty": 2
+      },
+      {
+        "id": "w12-02",
+        "title": "Deferred search",
+        "difficulty": 2
+      },
+      {
+        "id": "w12-03",
+        "title": "use() a promise",
+        "difficulty": 3
+      },
+      {
+        "id": "w12-04",
+        "title": "Context with use() and <Context value>",
+        "difficulty": 2
+      },
+      {
+        "id": "w12-05",
+        "title": "Sign in with useActionState",
+        "difficulty": 3
+      },
+      {
+        "id": "w12-06",
+        "title": "A SubmitButton with useFormStatus",
+        "difficulty": 3
+      },
+      {
+        "id": "w12-07",
+        "title": "An optimistic wishlist",
+        "difficulty": 3
+      },
+      {
+        "id": "w12-08",
+        "title": "ref is just a prop",
+        "difficulty": 2
+      },
+      {
+        "id": "w12-09",
+        "title": "Page title and meta tags",
+        "difficulty": 2
+      },
+      {
+        "id": "w12-10",
+        "title": "BOSS: One-click checkout",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 13,
+    "title": "Boss Projects",
+    "icon": "swords",
+    "tagline": "Multi-file mini projects that combine everything: data fetching, state, context, forms, effects and accessibility.",
+    "keywords": [
+      "planning",
+      "component tree",
+      "data flow",
+      "useReducer",
+      "context",
+      "portals",
+      "debounce",
+      "pagination",
+      "optimistic UI"
+    ],
+    "challenges": [
+      {
+        "id": "w13-01",
+        "title": "BOSS: Product catalogue",
+        "difficulty": 4
+      },
+      {
+        "id": "w13-02",
+        "title": "BOSS: Persistent shopping cart",
+        "difficulty": 4
+      },
+      {
+        "id": "w13-03",
+        "title": "Sortable orders table",
+        "difficulty": 3
+      },
+      {
+        "id": "w13-04",
+        "title": "Accessible quick-view modal",
+        "difficulty": 3
+      },
+      {
+        "id": "w13-05",
+        "title": "BOSS: Checkout wizard",
+        "difficulty": 4
+      },
+      {
+        "id": "w13-06",
+        "title": "BOSS: Sign-in flow",
+        "difficulty": 4
+      },
+      {
+        "id": "w13-07",
+        "title": "Load more, without duplicates",
+        "difficulty": 3
+      },
+      {
+        "id": "w13-08",
+        "title": "BOSS: Reviews with optimistic posting",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 21,
+    "title": "React Router",
+    "icon": "signpost",
+    "tagline": "Client-side routing: routes, nested layouts, links, params, navigation, and loaders and actions with a data router.",
+    "keywords": [
+      "createMemoryRouter",
+      "Routes",
+      "Link",
+      "NavLink",
+      "useParams",
+      "useNavigate",
+      "loader",
+      "action"
+    ],
+    "libs": [
+      "react-router-dom"
+    ],
+    "order": 13.1,
+    "optional": true,
+    "challenges": [
+      {
+        "id": "w21-01",
+        "title": "Two pages, one app",
+        "difficulty": 1
+      },
+      {
+        "id": "w21-02",
+        "title": "Which link is active?",
+        "difficulty": 1
+      },
+      {
+        "id": "w21-03",
+        "title": "A layout with an Outlet",
+        "difficulty": 2
+      },
+      {
+        "id": "w21-04",
+        "title": "One route, many products",
+        "difficulty": 2
+      },
+      {
+        "id": "w21-05",
+        "title": "State in the URL",
+        "difficulty": 3
+      },
+      {
+        "id": "w21-06",
+        "title": "Load first, render after",
+        "difficulty": 3
+      },
+      {
+        "id": "w21-07",
+        "title": "Placing an order",
+        "difficulty": 3
+      },
+      {
+        "id": "w21-08",
+        "title": "Boss: the storefront",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "title": "TanStack Query",
+    "icon": "refresh-cw",
+    "tagline": "Server state with TanStack Query: queries, keys, caching, mutations and invalidation, compared with useEffect fetching and RTK Query.",
+    "keywords": [
+      "useQuery",
+      "queryKey",
+      "staleTime",
+      "useMutation",
+      "invalidateQueries",
+      "QueryClientProvider"
+    ],
+    "libs": [
+      "@tanstack/react-query"
+    ],
+    "order": 13.2,
+    "optional": true,
+    "challenges": [
+      {
+        "id": "w22-01",
+        "title": "Your first query",
+        "difficulty": 1
+      },
+      {
+        "id": "w22-02",
+        "title": "Keys and staleTime",
+        "difficulty": 2
+      },
+      {
+        "id": "w22-03",
+        "title": "Wait for a choice",
+        "difficulty": 2
+      },
+      {
+        "id": "w22-04",
+        "title": "Paging without flicker",
+        "difficulty": 2
+      },
+      {
+        "id": "w22-05",
+        "title": "Load more",
+        "difficulty": 3
+      },
+      {
+        "id": "w22-06",
+        "title": "Post and refresh",
+        "difficulty": 3
+      },
+      {
+        "id": "w22-07",
+        "title": "Optimistic reviews",
+        "difficulty": 3
+      },
+      {
+        "id": "w22-08",
+        "title": "BOSS: The product browser",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 23,
+    "title": "Zustand",
+    "icon": "package",
+    "tagline": "A tiny store without providers: create, selectors, actions, persist middleware, and when to choose it over Context or Redux.",
+    "keywords": [
+      "create",
+      "selector",
+      "set",
+      "get",
+      "persist",
+      "shallow"
+    ],
+    "libs": [
+      "zustand"
+    ],
+    "order": 13.3,
+    "optional": true,
+    "challenges": [
+      {
+        "id": "w23-01",
+        "title": "A counter store",
+        "difficulty": 1
+      },
+      {
+        "id": "w23-02",
+        "title": "Pick what you need",
+        "difficulty": 2
+      },
+      {
+        "id": "w23-03",
+        "title": "The cart store",
+        "difficulty": 2
+      },
+      {
+        "id": "w23-04",
+        "title": "Load products",
+        "difficulty": 3
+      },
+      {
+        "id": "w23-05",
+        "title": "Remember the favorites",
+        "difficulty": 3
+      },
+      {
+        "id": "w23-06",
+        "title": "Outside React",
+        "difficulty": 3
+      },
+      {
+        "id": "w23-07",
+        "title": "Slices",
+        "difficulty": 3
+      },
+      {
+        "id": "w23-08",
+        "title": "Boss: the persistent cart",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 14,
+    "title": "Redux Toolkit",
+    "icon": "database",
+    "tagline": "Move the ShopVerse cart into a Redux store: slices, selectors, async thunks and normalised data.",
+    "keywords": [
+      "configureStore",
+      "createSlice",
+      "Provider",
+      "useSelector",
+      "useDispatch",
+      "createSelector",
+      "createAsyncThunk",
+      "createEntityAdapter"
+    ],
+    "libs": [
+      "@reduxjs/toolkit",
+      "react-redux"
+    ],
+    "challenges": [
+      {
+        "id": "w14-01",
+        "title": "Your first slice",
+        "difficulty": 1
+      },
+      {
+        "id": "w14-02",
+        "title": "Plug in the store",
+        "difficulty": 1
+      },
+      {
+        "id": "w14-03",
+        "title": "The cart slice",
+        "difficulty": 2
+      },
+      {
+        "id": "w14-04",
+        "title": "Selectors: derive, don't store",
+        "difficulty": 2
+      },
+      {
+        "id": "w14-05",
+        "title": "No re-renders for nothing",
+        "difficulty": 3
+      },
+      {
+        "id": "w14-06",
+        "title": "Load products with a thunk",
+        "difficulty": 3
+      },
+      {
+        "id": "w14-07",
+        "title": "Checkout with a thunk",
+        "difficulty": 3
+      },
+      {
+        "id": "w14-08",
+        "title": "Normalise with an entity adapter",
+        "difficulty": 3
+      },
+      {
+        "id": "w14-09",
+        "title": "Remember the cart",
+        "difficulty": 3
+      },
+      {
+        "id": "w14-10",
+        "title": "BOSS: From Context to Redux",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 15,
+    "title": "RTK Query",
+    "icon": "cloud-download",
+    "tagline": "Fetch, cache and update server data with RTK Query: query hooks, tags, mutations, optimistic updates and polling.",
+    "keywords": [
+      "createApi",
+      "queryFn",
+      "useQuery",
+      "isFetching",
+      "skip",
+      "providesTags",
+      "invalidatesTags",
+      "useMutation",
+      "onQueryStarted",
+      "pollingInterval"
+    ],
+    "libs": [
+      "@reduxjs/toolkit",
+      "react-redux"
+    ],
+    "challenges": [
+      {
+        "id": "w15-01",
+        "title": "Your first API slice",
+        "difficulty": 1
+      },
+      {
+        "id": "w15-02",
+        "title": "Loading, fetching, failing",
+        "difficulty": 2
+      },
+      {
+        "id": "w15-03",
+        "title": "Cache, don't refetch",
+        "difficulty": 2
+      },
+      {
+        "id": "w15-04",
+        "title": "Search with skip",
+        "difficulty": 2
+      },
+      {
+        "id": "w15-05",
+        "title": "Mutations and tags",
+        "difficulty": 3
+      },
+      {
+        "id": "w15-06",
+        "title": "Optimistic reviews",
+        "difficulty": 3
+      },
+      {
+        "id": "w15-07",
+        "title": "Polling without loops",
+        "difficulty": 3
+      },
+      {
+        "id": "w15-08",
+        "title": "BOSS: The product browser",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 16,
+    "title": "shadcn/ui",
+    "icon": "blocks",
+    "tagline": "Build ShopVerse screens from shadcn/ui: copy-in components on Radix and Tailwind, variants, theming and accessible dialogs.",
+    "keywords": [
+      "cn()",
+      "tailwind-merge",
+      "cva",
+      "variants",
+      "asChild",
+      "Radix",
+      "Dialog",
+      "Select",
+      "CSS variables",
+      "dark mode"
+    ],
+    "libs": [
+      "clsx",
+      "tailwind-merge",
+      "class-variance-authority",
+      "@radix-ui",
+      "lucide-react"
+    ],
+    "challenges": [
+      {
+        "id": "w16-01",
+        "title": "cn(): merge classes properly",
+        "difficulty": 1
+      },
+      {
+        "id": "w16-02",
+        "title": "Button variants with cva",
+        "difficulty": 2
+      },
+      {
+        "id": "w16-03",
+        "title": "asChild: a link that looks like a button",
+        "difficulty": 2
+      },
+      {
+        "id": "w16-04",
+        "title": "Compose a product card",
+        "difficulty": 1
+      },
+      {
+        "id": "w16-05",
+        "title": "Light and dark themes",
+        "difficulty": 2
+      },
+      {
+        "id": "w16-06",
+        "title": "An accessible, validated form",
+        "difficulty": 3
+      },
+      {
+        "id": "w16-07",
+        "title": "A quick-view dialog",
+        "difficulty": 3
+      },
+      {
+        "id": "w16-08",
+        "title": "Sort with a Select",
+        "difficulty": 3
+      },
+      {
+        "id": "w16-09",
+        "title": "BOSS: Buy now",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 17,
+    "title": "Next.js: Routing & Layouts",
+    "icon": "route",
+    "tagline": "The App Router's file conventions: pages, nested layouts, dynamic routes, links, loading, error and not-found screens.",
+    "keywords": [
+      "app/",
+      "page.jsx",
+      "layout.jsx",
+      "[id]",
+      "Link",
+      "useRouter",
+      "usePathname",
+      "loading.jsx",
+      "error.jsx",
+      "not-found.jsx",
+      "metadata"
+    ],
+    "challenges": [
+      {
+        "id": "w17-01",
+        "title": "Your first route",
+        "difficulty": 1
+      },
+      {
+        "id": "w17-02",
+        "title": "A shared layout",
+        "difficulty": 1
+      },
+      {
+        "id": "w17-03",
+        "title": "Dynamic product pages",
+        "difficulty": 2
+      },
+      {
+        "id": "w17-04",
+        "title": "Not found",
+        "difficulty": 2
+      },
+      {
+        "id": "w17-05",
+        "title": "Loading UI",
+        "difficulty": 2
+      },
+      {
+        "id": "w17-06",
+        "title": "Active links with usePathname",
+        "difficulty": 2
+      },
+      {
+        "id": "w17-07",
+        "title": "Search with the URL",
+        "difficulty": 2
+      },
+      {
+        "id": "w17-08",
+        "title": "When loading fails: error.jsx",
+        "difficulty": 2
+      },
+      {
+        "id": "w17-09",
+        "title": "Page titles with metadata",
+        "difficulty": 2
+      },
+      {
+        "id": "w17-10",
+        "title": "BOSS: The storefront",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 18,
+    "title": "Next.js: Data & Server Components",
+    "icon": "server",
+    "tagline": "Fetch on the server with async components, add client islands, stream slow parts with Suspense, and keep the boundary clean.",
+    "keywords": [
+      "async components",
+      "\"use client\"",
+      "client islands",
+      "serialisable props",
+      "Suspense",
+      "streaming",
+      "Promise.all",
+      "generateStaticParams",
+      "generateMetadata"
+    ],
+    "challenges": [
+      {
+        "id": "w18-01",
+        "title": "An async Server Component",
+        "difficulty": 1
+      },
+      {
+        "id": "w18-02",
+        "title": "A client island",
+        "difficulty": 2
+      },
+      {
+        "id": "w18-03",
+        "title": "Props across the boundary",
+        "difficulty": 2
+      },
+      {
+        "id": "w18-04",
+        "title": "Server data, client filtering",
+        "difficulty": 3
+      },
+      {
+        "id": "w18-05",
+        "title": "Stream the slow part",
+        "difficulty": 3
+      },
+      {
+        "id": "w18-06",
+        "title": "Static params and metadata",
+        "difficulty": 2
+      },
+      {
+        "id": "w18-07",
+        "title": "Parallel, not waterfall",
+        "difficulty": 2
+      },
+      {
+        "id": "w18-08",
+        "title": "BOSS: The product page, the Next.js way",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 19,
+    "title": "Next.js: Server Actions",
+    "icon": "send",
+    "tagline": "Change data with Server Actions: forms, pending states, validation, revalidation, redirects and optimistic updates.",
+    "keywords": [
+      "\"use server\"",
+      "<form action>",
+      "FormData",
+      "useActionState",
+      "useFormStatus",
+      "revalidatePath",
+      "redirect",
+      "useOptimistic",
+      "bind"
+    ],
+    "challenges": [
+      {
+        "id": "w19-01",
+        "title": "Your first Server Action",
+        "difficulty": 1
+      },
+      {
+        "id": "w19-02",
+        "title": "A pending button",
+        "difficulty": 2
+      },
+      {
+        "id": "w19-03",
+        "title": "Validation with useActionState",
+        "difficulty": 3
+      },
+      {
+        "id": "w19-04",
+        "title": "Revalidate after a change",
+        "difficulty": 2
+      },
+      {
+        "id": "w19-05",
+        "title": "Redirect after checkout",
+        "difficulty": 2
+      },
+      {
+        "id": "w19-06",
+        "title": "Optimistic reviews",
+        "difficulty": 3
+      },
+      {
+        "id": "w19-07",
+        "title": "Remove with a bound action",
+        "difficulty": 2
+      },
+      {
+        "id": "w19-08",
+        "title": "BOSS: Checkout",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 20,
+    "title": "Capstone: The ShopVerse Storefront",
+    "icon": "trophy",
+    "tagline": "Build the whole store: Next.js routes and Server Components, shadcn/ui, a Redux cart and a Server Action checkout, one ticket at a time.",
+    "keywords": [
+      "Next.js",
+      "shadcn/ui",
+      "Redux Toolkit",
+      "Server Components",
+      "Server Actions",
+      "client islands",
+      "tickets"
+    ],
+    "libs": [
+      "@reduxjs/toolkit",
+      "react-redux",
+      "clsx",
+      "tailwind-merge",
+      "class-variance-authority",
+      "@radix-ui",
+      "lucide-react"
+    ],
+    "finale": true,
+    "challenges": [
+      {
+        "id": "w20-01",
+        "title": "Browse the catalogue",
+        "difficulty": 3
+      },
+      {
+        "id": "w20-02",
+        "title": "Open a product page",
+        "difficulty": 3
+      },
+      {
+        "id": "w20-03",
+        "title": "The cart is a Redux store",
+        "difficulty": 3
+      },
+      {
+        "id": "w20-04",
+        "title": "Add to cart",
+        "difficulty": 3
+      },
+      {
+        "id": "w20-05",
+        "title": "Review and edit the cart",
+        "difficulty": 3
+      },
+      {
+        "id": "w20-06",
+        "title": "Check out with a Server Action",
+        "difficulty": 4
+      },
+      {
+        "id": "w20-07",
+        "title": "BOSS: Polish for launch",
+        "difficulty": 4
+      }
+    ]
+  }
+]

@@ -28,9 +28,16 @@ export function TestsPanel({ names, state }: { names: string[]; state: RunState 
       </div>
     );
   }
-  if (!names.length) return <div className="py-1.5 text-[0.84rem] text-faint">Run the tests to see the checklist.</div>;
+  const loading = state.phase === "running" && state.loadingLibs && (
+    <div className="flex items-center gap-2 pb-1.5 text-[0.84rem] text-faint">
+      <Spinner size={13} />
+      Loading libraries… (only the first run downloads them)
+    </div>
+  );
+  if (!names.length) return loading ||  <div className="py-1.5 text-[0.84rem] text-faint">Run the tests to see the checklist.</div>;
   return (
     <div>
+      {loading}
       {names.map((n) => (
         <Row key={n} tone="idle" icon={state.phase === "running" ? <Spinner size={13} /> : <Icon name="circle-dashed" />}>
           {n}

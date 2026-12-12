@@ -1,0 +1,82 @@
+You have learned the pieces. This world puts them together: the **ShopVerse storefront**, built the way a team would build it, as a series of tickets. Each ticket is one challenge. When you pass it, the next one starts from a working project.
+
+<Info>
+
+**What you will use**
+
+- **Next.js** (Worlds 17–19): routes, layouts, Server Components, loading and error screens, a Server Action.
+- **shadcn/ui** (World 16): `Card`, `Badge`, `Button asChild`, `Input` and `Label`, the `cn()` helper and the theme.
+- **Redux Toolkit** (World 14): the cart, in the browser.
+
+Nothing new is taught here. If a ticket feels hard, the world that covers it is named in the hints.
+
+</Info>
+
+## How it works
+
+Every challenge is a **ticket** from your team: a short story ("As a shopper, I can …"), a description of the files to write, and acceptance criteria. The automated tests check the criteria.
+
+- **Checkpoints.** The starter of ticket *n* is the finished project of ticket *n − 1*, with this ticket's files replaced by stubs. If you get stuck, you can always continue from a known good state: reveal a solution, load it, and move on.
+- **Placeholders.** Files that a later ticket writes already exist as small placeholders, so the app always runs.
+- **A real project.** Press **Export** on any ticket to download the project so far as a real Next.js app (see World 17).
+
+<Example name="tree" />
+
+## Server or client?
+
+The most important decision in the project is which side each file lives on.
+
+- Pages, the catalogue, product details and the header are **Server Components**: they load data and render markup, and none of their code is sent to the browser.
+- The cart is **client state**: a Redux store lives in the browser. Only the components that read or change it (`AddToCart`, `CartLink`, `CartView`, `CheckoutForm`) are **Client Components**, small islands in server-rendered pages.
+- Between them, only **plain data** travels: a product's id, name, price and stock go to `AddToCart` as props.
+
+<Example name="boundary" />
+
+<Quiz
+  question="Where can a Server Component read the shopping cart from?"
+  options={[
+    "From the Redux store, with useSelector",
+    "It cannot: the cart lives in the browser, so only client components read it",
+    "From localStorage, with a plain getItem call",
+  ]}
+  answer={1}
+  explanation="Server Components render on the server, where there is no browser store and no localStorage. That is why the cart is read by small client islands."
+/>
+
+## Redux in a Next.js app
+
+The store is created by a **factory** (`makeStore()`), and a client component (`StoreProvider`) creates it once per mounted app with `useState(() => makeStore())`. A store created at module level would be shared by every request on the server and by every test.
+
+<Quiz
+  question="Why does StoreProvider call makeStore() inside useState instead of exporting one store from lib/store.js?"
+  options={[
+    "A module-level store is shared by everyone who uses the module, such as every request on the server",
+    "useState makes the store faster",
+    "Redux does not allow a store outside a component",
+  ]}
+  answer={0}
+  explanation="One store per mounted app keeps state from leaking between users and between tests."
+/>
+
+## Rendering on the server and in the browser
+
+The server renders the first HTML, and the browser must produce the same markup on its first render, or React warns about a hydration mismatch. So anything that only the browser knows, such as `localStorage`, is read **after mounting**, in an effect.
+
+<Example name="hydration" />
+
+<Quiz
+  question="The saved cart is in localStorage. When should the app read it?"
+  options={[
+    "While rendering, in the useState initial value",
+    "In a Server Component, before sending the page",
+    "In an effect after mounting, then put it in the store",
+  ]}
+  answer={2}
+  explanation="The first render must match the server's, which has no localStorage. The effect runs only in the browser, after that first render."
+/>
+
+<TsNote>
+
+All the files are `.tsx` / `.ts` in TypeScript mode. The solutions are written in JavaScript; the types you would add are the ones from the earlier worlds: `PayloadAction<…>` in the slice, `RootState` and typed hooks for the store, and `Promise<{ id: string }>` for `params`.
+
+</TsNote>

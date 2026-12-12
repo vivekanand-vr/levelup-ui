@@ -1,6 +1,6 @@
 /* LevelUp UI runtime: shared by the browser sandbox (app/sandbox.html) and tools/verify.mjs.
    - compiles JSX / TypeScript with Sucrase
-   - a tiny module system so files can import each other, React and "shopverse"
+   - a tiny module system so files can import each other, React, "shopverse" and the world's libraries
    - the fake "shopverse" store API used by data-fetching challenges
    - a test runner with an expect() that understands DOM elements                       */
 (function (root) {
@@ -20,33 +20,80 @@
   }
 
   // ------------------------------------------------------------- module system
-  const EXT = ["", ".jsx", ".tsx", ".js", ".ts"];
-  function createRequire(files, libs, Sucrase) {
+  const EXT = ["", ".jsx", ".tsx", ".js", ".ts", "/index.jsx", "/index.tsx", "/index.js", "/index.ts"];
+  // The libraries named in "Cannot find module": everything importable except JSX's internal runtimes.
+  const libraryList = (libs) => Object.keys(libs).filter((k) => !/\/jsx(-dev)?-runtime$/.test(k)).join(", ");
+  /** "a/./b/../c" → "a/c" (paths of the virtual file system have no leading slash). */
+  function normalize(path) {
+    const out = [];
+    for (const part of path.split("/")) {
+      if (part === "" || part === ".") continue;
+      if (part === "..") out.pop();
+      else out.push(part);
+    }
+    return out.join("/");
+  }
+  const dirOf = (name) => name.split("/").slice(0, -1).join("/");
+  /**
+   * The module system. Files can live in folders (components/ui/button.jsx, app/products/[id]/page.jsx):
+   * "./x" and "../x" resolve from the importing file, "@/x" from the project root (like shadcn and Next.js),
+   * and a bare name that is not a library is looked up from the root.
+   * libs: import path -> module. React's, "shopverse", and the optional libraries the world declares (its `libs`).
+   * options.onModule(name, module, source): called after a file ran; may replace module.exports.
+   * options.onCss(name, source): called when a .css file of the project is imported.
+   */
+  function createRequire(files, libs, Sucrase, options = {}) {
     const cache = {};
     const names = Object.keys(files);
-    function resolve(spec) {
-      const clean = spec.replace(/^\.\//, "");
-      for (const e of EXT) if (names.includes(clean + e)) return clean + e;
+    function resolve(spec, dir) {
+      let base;
+      if (spec.startsWith("@/")) base = normalize(spec.slice(2));
+      else if (spec === "." || spec === ".." || spec.startsWith("./") || spec.startsWith("../")) base = normalize((dir ? dir + "/" : "") + spec);
+      else base = normalize(spec);
+      for (const e of EXT) if (names.includes(base + e)) return base + e;
       return null;
     }
-    function req(spec) {
-      if (Object.prototype.hasOwnProperty.call(libs, spec)) return libs[spec];
-      if (/\.css$/.test(spec)) return {};
-      const name = resolve(spec);
-      if (!name) {
-        const err = new Error(`Cannot find module '${spec}'. Files you can import: ${names.map((n) => "./" + n.replace(/\.[jt]sx?$/, "")).join(", ")}; libraries: react, react-dom, react-dom/client, shopverse.`);
-        err.kind = "module";
-        throw err;
-      }
-      if (cache[name]) return cache[name].exports;
-      const module = { exports: {} };
-      cache[name] = module;
-      const js = compile(files[name], name, Sucrase);
-      // eslint-disable-next-line no-new-func
-      new Function("require", "module", "exports", js + "\n//# sourceURL=" + name)(req, module, module.exports);
-      return module.exports;
+    function requireFrom(dir) {
+      return function req(spec) {
+        if (Object.prototype.hasOwnProperty.call(libs, spec)) return libs[spec];
+        const name = resolve(spec, dir);
+        if (/\.css$/.test(spec)) {
+          if (name && options.onCss) options.onCss(name, files[name]);
+          return {};
+        }
+        if (!name) {
+          const err = new Error(`Cannot find module '${spec}'. Files you can import: ${names.map((n) => "./" + n.replace(/\.[jt]sx?$/, "")).join(", ")}; libraries: ${libraryList(libs)}.`);
+          err.kind = "module";
+          throw err;
+        }
+        if (cache[name]) return cache[name].exports;
+        const module = { exports: {} };
+        cache[name] = module;
+        const js = compile(files[name], name, Sucrase);
+        // eslint-disable-next-line no-new-func
+        new Function("require", "module", "exports", js + "\n//# sourceURL=" + name)(requireFrom(dirOf(name)), module, module.exports);
+        if (options.onModule) options.onModule(name, module, files[name]);
+        return module.exports;
+      };
     }
-    return req;
+    return requireFrom("");
+  }
+
+  /**
+   * A library bundled with only some of its exports (libraries.json "pick", e.g. a set of lucide-react icons).
+   * Using any other export fails with a clear message instead of an "Element type is invalid" from React.
+   */
+  function pickExports(mod, picked, libName) {
+    const out = {};
+    for (const n of picked) out[n] = mod[n];
+    return new Proxy(out, {
+      get(target, prop) {
+        if (typeof prop === "string" && !(prop in target) && /^[A-Z]/.test(prop)) {
+          throw new Error(`"${prop}" is not available from ${libName} in the sandbox. Available: ${picked.join(", ")}.`);
+        }
+        return target[prop];
+      },
+    });
   }
 
   // ----------------------------------------------------------- fake store API
@@ -103,7 +150,8 @@
       { id: 5, productId: 4, author: "Felix", rating: 5, text: "Fast and light." },
     ];
 
-    const state = { delay: 600, fail: null, calls: [] };
+    // placed / reviews: what placeOrder and addReview added (the sample data above never changes)
+    const state = { delay: 600, fail: null, calls: [], placed: [], reviews: [] };
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     async function call(name, args, produce) {
       state.calls.push({ name, args });
@@ -131,12 +179,24 @@
       }),
       searchProducts: (q) => call("searchProducts", [q], () =>
         q ? products.filter((p) => p.name.toLowerCase().includes(String(q).toLowerCase())) : []),
-      fetchReviews: (productId) => call("fetchReviews", [productId], () => reviews.filter((r) => r.productId === Number(productId))),
+      fetchReviews: (productId) => call("fetchReviews", [productId], () => reviews.concat(state.reviews).filter((r) => r.productId === Number(productId))),
       fetchCategories: () => call("fetchCategories", [], () => C),
       placeOrder: (items) => call("placeOrder", [items], () => {
         if (!items || !items.length) throw new Error("Your cart is empty");
         const total = items.reduce((s, it) => s + (products.find((p) => p.id === it.id)?.price || 0) * (it.qty || 1), 0);
-        return { orderId: 2000 + state.calls.length, total: Math.round(total * 100) / 100 };
+        const order = { orderId: 2000 + state.calls.length, total: Math.round(total * 100) / 100 };
+        state.placed.push({ id: order.orderId, customerId: 1, date: "2025-12-05", status: "processing", total: order.total });
+        return order;
+      }),
+      // The signed-in customer's orders, newest first, including the ones placed with placeOrder.
+      fetchOrders: () => call("fetchOrders", [], () => [...state.placed].reverse().concat(orders.filter((o) => o.customerId === 1).reverse())),
+      addReview: (productId, review = {}) => call("addReview", [productId, review], () => {
+        if (!products.some((p) => p.id === Number(productId))) throw new Error(`Product ${productId} not found`);
+        if (!review.text || !String(review.text).trim()) throw new Error("Write a few words first");
+        const rating = Math.min(5, Math.max(1, Math.round(Number(review.rating) || 5)));
+        const added = { id: 100 + state.reviews.length, productId: Number(productId), author: review.author || "Anonymous", rating, text: String(review.text).trim() };
+        state.reviews.push(added);
+        return added;
       }),
       login: (email, password) => call("login", [email], () => {
         const c = customers.find((x) => x.email === email);
@@ -147,9 +207,10 @@
     // controls for tests (not part of the store API learners use)
     const control = {
       setDelay: (ms) => { state.delay = ms; },
+      delay: () => state.delay,
       failNext: (msg = "Network error") => { state.fail = msg; },
       calls: (name) => state.calls.filter((c) => !name || c.name === name),
-      reset: (delay) => { state.fail = null; state.calls.length = 0; if (delay !== undefined) state.delay = delay; },
+      reset: (delay) => { state.fail = null; state.calls.length = 0; state.placed.length = 0; state.reviews.length = 0; if (delay !== undefined) state.delay = delay; },
     };
     return { api, control };
   }
@@ -237,17 +298,21 @@
   }
 
   // -------------------------------------------------------------- test runner
-  // env: { React libs map, RTL, userEvent, Sucrase, doc, shop (from createShopverse) }
+  // env: { React libs map, RTL, userEvent, Sucrase, doc, shop (from createShopverse), Next (next-sim.js, optional) }
   async function runTests({ files, entry, tests, env, timeout = 8000, onLog }) {
     // Generous waits so tests are not flaky on slow or busy machines; correct code passes in milliseconds.
     if (env.RTL.configure) env.RTL.configure({ asyncUtilTimeout: 3000 });
     const results = [];
     const registered = [];
     const logs = [];
-    let mod, req;
+    let mod, req, next = null;
     const libs = Object.assign({}, env.libs, { shopverse: env.shop.api });
     try {
-      req = createRequire(files, libs, env.Sucrase); // one module cache shared by the app and the tests
+      // A Next.js project (app/**/page files): the simulator owns the module system (Server / Client Components)
+      if (env.Next && env.Next.isNextProject(files)) {
+        next = env.Next.project({ files, libs, Sucrase: env.Sucrase, runtime: api, delay: () => env.shop.control.delay() });
+        req = next.require;
+      } else req = createRequire(files, libs, env.Sucrase); // one module cache shared by the app and the tests
       mod = req("./" + entry);
     } catch (e) {
       return { error: e.message, results };
@@ -260,6 +325,16 @@
       render: R.render, screen: R.screen, fireEvent: R.fireEvent, waitFor: R.waitFor, within: R.within, act: R.act,
       expect, fn, App, mod, api: env.shop.control, logs, React: env.libs.react,
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
+      // Next.js projects: render the app at a URL, wait for its Server Components, return Testing Library's result + router
+      renderRoute: async (path = "/") => {
+        if (!next) throw new Error("renderRoute needs a Next.js project: files such as app/page.jsx");
+        const app = next.mount(path);
+        let result;
+        // an awaited act: the app suspends while its Server Components load
+        await R.act(async () => { result = R.render(app.element); });
+        await app.settle(R.act);
+        return Object.assign(result, { router: app.router });
+      },
     };
     globals.user = null;
     try {
@@ -311,7 +386,7 @@
     return m;
   }
 
-  const api = { compile, createRequire, createShopverse, runTests, makeExpect, fn };
+  const api = { compile, createRequire, pickExports, normalize, createShopverse, runTests, makeExpect, fn };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   root.RQRuntime = api;
 })(typeof window !== "undefined" ? window : globalThis);

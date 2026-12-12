@@ -3,6 +3,7 @@
 //  - every solution PASSES every test, in JavaScript and TypeScript mode (run twice to catch flakiness)
 //  - every trap (known wrong answer) FAILS at least one test
 //  - every runnable lesson example compiles and renders without errors
+//  - code may import only the libraries its world declares (`libs`), like in the browser
 // Usage: npm run verify            (all worlds)
 //        npm run verify -- 3 4     (only worlds 3 and 4)
 import fs from "node:fs";
@@ -10,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { JSDOM } from "jsdom";
-import { build } from "esbuild";
+import { loadAllWorlds } from "./load-worlds.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
@@ -35,6 +36,11 @@ w.IntersectionObserver ??= class { constructor(cb) { this.cb = cb; } observe() {
 w.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
 w.matchMedia ??= () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 w.scrollTo ??= () => {};
+// Radix (World 16) uses pointer capture and scrollIntoView, which jsdom lacks; browsers have them
+w.Element.prototype.scrollIntoView ??= function () {};
+w.Element.prototype.hasPointerCapture ??= function () { return false; };
+w.Element.prototype.setPointerCapture ??= function () {};
+w.Element.prototype.releasePointerCapture ??= function () {};
 globalThis.IntersectionObserver = w.IntersectionObserver;
 globalThis.ResizeObserver = w.ResizeObserver;
 globalThis.matchMedia = w.matchMedia;
@@ -51,23 +57,54 @@ const RTL = require("@testing-library/react");
 const userEvent = require("@testing-library/user-event").default;
 const Sucrase = require("sucrase");
 const RT = require(path.join(ROOT, "public/sandbox/runtime.js"));
+const Next = require(path.join(ROOT, "public/sandbox/next-sim.js"));
+
+// ---------------------------------------------------------------- optional libraries
+// A world's `libs` name entries of src/sandbox/libraries.json. Each library's modules are required from
+// node_modules and offered ONLY to that world, so an undeclared import fails with the browser's error.
+const LIBRARIES = JSON.parse(fs.readFileSync(path.join(ROOT, "src/sandbox/libraries.json"), "utf8"));
+const reactPath = require.resolve("react");
+const libCache = new Map();
+/** The import map for a world: React's modules plus its libraries'. Returns problems instead of throwing. */
+function libsForWorld(wd) {
+  const out = Object.assign({}, libs);
+  const problems = [];
+  for (const name of wd.libs || []) {
+    const lib = LIBRARIES[name];
+    if (!lib) { problems.push(`declares the library "${name}", which is not in src/sandbox/libraries.json`); continue; }
+    for (const mod of lib.modules) {
+      if (!libCache.has(mod)) {
+        try {
+          const file = require.resolve(mod);
+          // react-redux & co. must use the verifier's React, or their hooks break ("Invalid hook call")
+          const theirReact = require.resolve("react", { paths: [path.dirname(file)] });
+          if (theirReact !== reactPath) throw new Error(`it resolves its own copy of React (${path.relative(ROOT, theirReact)}); run "npm dedupe"`);
+          libCache.set(mod, require(mod));
+        } catch (e) {
+          libCache.set(mod, e instanceof Error ? e : new Error(String(e)));
+        }
+      }
+      const m = libCache.get(mod);
+      if (m instanceof Error) problems.push(`declares "${name}", but "${mod}" could not be loaded: ${m.code === "MODULE_NOT_FOUND" ? `it is not installed (npm install ${name})` : m.message.split("\n")[0]}`);
+      else out[mod] = lib.pick ? RT.pickExports(m, lib.pick, mod) : m; // same subset as the browser bundle
+    }
+  }
+  return { libs: out, problems };
+}
 
 // ---------------------------------------------------------------- load worlds
-// The worlds are TypeScript modules (src/worlds/**). Bundle the registry once with esbuild and evaluate it.
-const bundled = await build({
-  entryPoints: [path.join(ROOT, "src/worlds/index.ts")],
-  bundle: true,
-  format: "cjs",
-  platform: "node",
-  write: false,
-  logLevel: "error",
-});
-const loaded = { exports: {} };
-// eslint-disable-next-line no-new-func
-new Function("module", "exports", bundled.outputFiles[0].text)(loaded, loaded.exports);
-const registry = [...loaded.exports.WORLDS].sort((a, b) => a.id - b.id);
+// The worlds are TypeScript modules (src/worlds/**): bundle the full registry once with esbuild and evaluate it.
+const registry = await loadAllWorlds(ROOT);
 
 // ---------------------------------------------------------------- helpers
+/** The example names a lesson refers to: from the HTML string, or from the world's lesson.mdx source. */
+function lessonExampleNames(wd) {
+  if (typeof wd.lesson === "string") return [...wd.lesson.matchAll(/data-example="([^"]+)"/g)].map((x) => x[1]);
+  const dir = fs.readdirSync(path.join(ROOT, "src/worlds")).find((d) => new RegExp(`^w0*${wd.id}-`).test(d));
+  const file = dir && path.join(ROOT, "src/worlds", dir, "lesson.mdx");
+  if (!file || !fs.existsSync(file)) return [];
+  return [...fs.readFileSync(file, "utf8").matchAll(/<Example\s+name=["']([^"']+)["']/g)].map((x) => x[1]);
+}
 const toTs = (name) => name.replace(/\.jsx$/, ".tsx").replace(/\.js$/, ".ts");
 function filesFor(ch, overrides, ts) {
   const merged = Object.assign({}, ch.files, overrides || {});
@@ -77,7 +114,7 @@ function filesFor(ch, overrides, ts) {
   return out;
 }
 const entryOf = (ch, ts) => (ts ? toTs(ch.entry || Object.keys(ch.files)[0]) : ch.entry || Object.keys(ch.files)[0]);
-const env = { libs, RTL, userEvent, Sucrase, doc: document, shop: RT.createShopverse() };
+const env = { libs, RTL, userEvent, Sucrase, doc: document, shop: RT.createShopverse(), Next };
 async function run(ch, files, ts) {
   localStorage.clear(); // the browser gives every test run fresh storage too
   // a fresh fake store per run, like the browser (a new frame per test run), so one challenge cannot affect another
@@ -96,25 +133,38 @@ for (const wd of registry) {
   if (only.length && !only.includes(wd.id)) continue;
   console.log(`World ${wd.id}: ${wd.title} (${wd.challenges.length} challenges)`);
   for (const k of ["id", "title", "icon", "tagline", "lesson", "challenges"]) if (wd[k] === undefined) err(`world ${wd.id}`, `missing ${k}`);
+  const resolved = libsForWorld(wd);
+  for (const p of resolved.problems) err(`world ${wd.id}`, p);
+  env.libs = resolved.libs; // used by run() and the lesson examples below
 
   // lesson examples: world.examples = { name: "code" | { code, norun, ts, warns } }, placed with <div data-example="name"></div>
+  // (HTML lessons) or <Example name="name" /> (lesson.mdx)
   const exs = wd.examples || {};
-  const refs = [...(wd.lesson || "").matchAll(/data-example="([^"]+)"/g)].map((x) => x[1]);
+  const refs = lessonExampleNames(wd);
   for (const r of refs) if (!exs[r]) err(`world ${wd.id} lesson`, `data-example="${r}" has no entry in examples`);
   for (const k of Object.keys(exs)) if (!refs.includes(k)) warn(`world ${wd.id} lesson`, `example "${k}" is never shown in the lesson`);
   for (const [exName, ex0] of Object.entries(exs)) {
     const ex = typeof ex0 === "string" ? { code: ex0 } : ex0;
     if (ex.norun) continue;
-    const name = ex.ts ? "App.tsx" : "App.jsx";
+    const name = ex.file || (ex.ts ? "App.tsx" : "App.jsx");
     const errs = [];
     const origErr = console.error, origLog = console.log, origInfo = console.info;
     console.error = (...a) => errs.push(a.map(String).join(" "));
     console.log = console.info = () => {}; // examples may log on purpose
     try {
-      const req = RT.createRequire({ [name]: ex.code }, Object.assign({}, libs, { shopverse: env.shop.api }), Sucrase);
-      const App = req("./" + name).default;
-      if (typeof App !== "function") throw new Error("example has no `export default` component");
-      RTL.render(React.createElement(App));
+      const exFiles = { [name]: ex.code };
+      const exLibs = Object.assign({}, env.libs, { shopverse: env.shop.api });
+      if (Next.isNextProject(exFiles)) {
+        // a Next.js example (file: "app/page.jsx"): render it with the simulator, like the preview does
+        const app = Next.project({ files: exFiles, libs: exLibs, Sucrase, runtime: RT, delay: () => 20 }).mount("/");
+        await RTL.act(async () => { RTL.render(app.element); });
+        await app.settle(RTL.act);
+      } else {
+        const req = RT.createRequire(exFiles, exLibs, Sucrase);
+        const App = req("./" + name).default;
+        if (typeof App !== "function") throw new Error("example has no `export default` component");
+        RTL.render(React.createElement(App));
+      }
       await new Promise((r) => setTimeout(r, 30));
     } catch (e) {
       err(`lesson example "${exName}"`, e.message.split("\n")[0]);

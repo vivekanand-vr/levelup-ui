@@ -1,6 +1,8 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { Files } from "@/worlds";
 import type { Mode, ProgressState, SettingsState } from "@/core/types";
+import { seedReviews, type ReviewData } from "@/core/review";
+import type { GameState } from "./gameSlice";
 
 export const initialProgress: ProgressState = {
   solved: {},
@@ -9,17 +11,31 @@ export const initialProgress: ProgressState = {
   drafts: {},
   days: [],
   playground: {},
+  reviews: {},
+  runs: {},
 };
 
 /** The shape of an exported / saved progress file. */
-export type PersistedData = ProgressState & Pick<SettingsState, "unlockAll" | "ts">;
+export type PersistedData = ProgressState & GameState & Pick<SettingsState, "unlockAll" | "ts">;
 
 const progressSlice = createSlice({
   name: "progress",
   initialState: initialProgress,
   reducers: {
-    challengeSolved(state, { payload }: PayloadAction<{ id: string; xp: number; at: number; day: string }>) {
+    challengeSolved(state, { payload }: PayloadAction<{ id: string; xp: number; at: number; day: string; review: ReviewData }>) {
       state.solved[payload.id] = { xp: payload.xp, at: payload.at };
+      if (!state.days.includes(payload.day)) state.days.push(payload.day);
+      state.reviews[payload.id] = payload.review;
+      delete state.runs[payload.id];
+    },
+    /** The tests were run once more (counted until the challenge is passed). */
+    testRan(state, { payload: id }: PayloadAction<string>) {
+      state.runs[id] = (state.runs[id] ?? 0) + 1;
+    },
+    /** A solved challenge was passed again in Practice: its next review is scheduled. */
+    reviewRecorded(state, { payload }: PayloadAction<{ id: string; review: ReviewData; day: string }>) {
+      state.reviews[payload.id] = payload.review;
+      delete state.runs[payload.id];
       if (!state.days.includes(payload.day)) state.days.push(payload.day);
     },
     hintShown(state, { payload }: PayloadAction<{ id: string; count: number }>) {
@@ -42,13 +58,19 @@ const progressSlice = createSlice({
     },
     /** Replace progress with an imported file (unknown keys are ignored). */
     progressImported(_state, { payload }: PayloadAction<Partial<PersistedData>>) {
+      const solved = payload.solved ?? {};
+      const hints = payload.hints ?? {};
+      const revealed = payload.revealed ?? {};
       return {
-        solved: payload.solved ?? {},
-        revealed: payload.revealed ?? {},
-        hints: payload.hints ?? {},
+        solved,
+        revealed,
+        hints,
         drafts: payload.drafts ?? {},
         days: payload.days ?? [],
         playground: payload.playground ?? {},
+        // an older file has no reviews: solved challenges get one, scheduled from the day they were solved
+        reviews: seedReviews(solved, hints, revealed, payload.reviews ?? {}),
+        runs: payload.runs ?? {},
       };
     },
   },
@@ -56,6 +78,8 @@ const progressSlice = createSlice({
 
 export const {
   challengeSolved,
+  testRan,
+  reviewRecorded,
   hintShown,
   solutionRevealed,
   draftSaved,

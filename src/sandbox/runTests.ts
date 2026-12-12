@@ -1,14 +1,23 @@
 import type { Files } from "@/worlds";
 import { registerFrame, SANDBOX_URL, unregisterFrame } from "./frames";
-import type { HostMessage, SandboxMessage, TestOutcome } from "./protocol";
+import type { LibraryName } from "./libraries";
+import { testMessage, type SandboxMessage, type TestOutcome } from "./protocol";
+
+export interface RunTestsOptions {
+  /** Optional libraries the code may import (the world's `libs`). */
+  libs?: readonly LibraryName[];
+  /** Called when the frame starts fetching libraries (first run of a library world). */
+  onLoadingLibs?: () => void;
+}
 
 const TIMEOUT_MS = 30_000;
 
 /**
  * Run a challenge's tests. Every run gets a brand-new hidden frame, so nothing leaks between runs.
  * Resolves with the results, or with `error` if the frame never answered (endless loop, crash).
+ * Library files are cached by the browser (their names carry a content hash), so only the first run downloads them.
  */
-export function runTestsInFrame(files: Files, entry: string, tests: string): Promise<TestOutcome> {
+export function runTestsInFrame(files: Files, entry: string, tests: string, { libs = [], onLoadingLibs }: RunTestsOptions = {}): Promise<TestOutcome> {
   return new Promise((resolve) => {
     const frame = document.createElement("iframe");
     frame.style.cssText = "position:absolute;width:1024px;height:768px;left:-10000px;top:0;border:0;visibility:hidden";
@@ -35,8 +44,9 @@ export function runTestsInFrame(files: Files, entry: string, tests: string): Pro
 
     const handle = (m: SandboxMessage) => {
       if (m.type === "ready") {
-        const msg: HostMessage = { __rq: true, type: "test", files, entry, tests, runId };
-        frame.contentWindow?.postMessage(msg, "*");
+        frame.contentWindow?.postMessage(testMessage(files, entry, tests, runId, libs), "*");
+      } else if (m.type === "loading") {
+        onLoadingLibs?.();
       } else if (m.type === "results" && m.runId === runId) {
         finish({ error: m.error ?? undefined, results: m.results ?? [] });
       }

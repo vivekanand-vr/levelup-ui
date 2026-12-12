@@ -2,10 +2,11 @@ import type { ReactNode, RefObject } from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { cn } from "@/lib/cn";
+import type { PreviewStatus } from "@/sandbox/usePreview";
 
 interface PreviewPaneProps {
   iframeRef: RefObject<HTMLIFrameElement | null>;
-  status: "ok" | "error";
+  status: PreviewStatus;
   showingTarget: boolean;
   dark: boolean;
   onToggleDark: () => void;
@@ -21,8 +22,13 @@ export function PreviewPane({ iframeRef, status, showingTarget, dark, onToggleDa
     <div className="flex min-h-0 min-w-0 flex-col bg-surface-2 max-[960px]:h-[360px]">
       <div className="flex items-center gap-1 border-b border-line px-2 py-[5px] text-[0.76rem] text-faint">
         <span className="inline-flex flex-1 items-center gap-1.5">
-          <span className={cn("size-[7px] rounded-full", status === "error" ? "bg-danger" : showingTarget ? "bg-info" : "bg-success")} />
-          {showingTarget ? "Target (the official solution)" : "Your app"}
+          <span
+            className={cn(
+              "size-[7px] rounded-full",
+              status === "error" ? "bg-danger" : status === "loading" ? "animate-pulse bg-faint" : showingTarget ? "bg-info" : "bg-success",
+            )}
+          />
+          {status === "loading" ? "Loading libraries…" : showingTarget ? "Target (the official solution)" : "Your app"}
         </span>
         {onToggleTarget && (
           <Button

@@ -2,11 +2,11 @@ import type { CSSProperties } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { worldXP } from "@/core/catalog";
 import { cn } from "@/lib/cn";
-import type { World } from "@/worlds";
+import { prefetchWorld, type WorldSummary } from "@/worlds";
 import type { WorldStatus } from "./journey";
 
 interface WorldCardProps {
-  world: World;
+  world: WorldSummary;
   /** Ids of solved challenges, to draw one pip per challenge. */
   solvedIds: ReadonlySet<string>;
   status: WorldStatus;
@@ -63,6 +63,9 @@ export function WorldCard({ world, solvedIds, status, hue, index, toUnlock, prev
       tabIndex={0}
       aria-label={`World ${world.id}: ${world.title}`}
       onClick={onOpen}
+      // an unlocked world's content starts downloading when the card is pointed at or focused
+      onPointerEnter={() => !locked && prefetchWorld(world.id)}
+      onFocus={() => !locked && prefetchWorld(world.id)}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();

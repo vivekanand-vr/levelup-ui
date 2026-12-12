@@ -1,4 +1,7 @@
 /** The content contract every world follows. See docs/AUTHORING.md. */
+import type { FunctionComponent } from "react";
+import type { MDXComponents } from "mdx/types";
+import type { LibraryName } from "../sandbox/libraries";
 
 /** File name -> source code. */
 export type Files = Record<string, string>;
@@ -12,6 +15,20 @@ export interface WorldMeta {
   icon: string;
   tagline: string;
   keywords?: string[];
+  /**
+   * Optional libraries (src/sandbox/libraries.json) the world's challenges, tests and lesson examples may import,
+   * for example `["@reduxjs/toolkit", "react-redux"]`. They load only when the world is opened.
+   */
+  libs?: LibraryName[];
+  /**
+   * Position on the map and in the unlock chain; defaults to `id`. Worlds are never renumbered (saved progress is
+   * keyed by challenge ids), so a world added later can be placed anywhere with, say, `order: 13.5`.
+   */
+  order?: number;
+  /** The last world: solving its last challenge shows a summary of the whole course and offers the project as a download. */
+  finale?: boolean;
+  /** Not part of the unlock chain: opened by the same world as the next required world, and not needed to go on. */
+  optional?: boolean;
 }
 
 /** A runnable / readable code sample inside a lesson, referenced by `<div data-example="name">`. */
@@ -67,9 +84,21 @@ export interface Challenge {
   explain?: string;
 }
 
+/** A lesson written as MDX (`lesson.mdx`): a component that takes the lesson components (see features/world/lesson). */
+export type LessonComponent = FunctionComponent<{ components?: MDXComponents }>;
+
+/** The whole world: its content is loaded on demand (see `loadWorld`). */
 export interface World extends WorldMeta {
-  /** HTML with `<div data-example="name"></div>` slots. */
-  lesson: string;
+  /** Either HTML with `<div data-example="name"></div>` slots, or an MDX component. */
+  lesson: string | LessonComponent;
   examples: Examples;
   challenges: Challenge[];
+}
+
+/** What the map, the sidebar, unlocking and XP need to know about a challenge. */
+export type ChallengeSummary = Pick<Challenge, "id" | "title" | "difficulty">;
+
+/** A world without its content: small, generated into `manifest.json` and loaded with the app. */
+export interface WorldSummary extends WorldMeta {
+  challenges: ChallengeSummary[];
 }
