@@ -4,6 +4,7 @@ import { celebrate } from "@/lib/celebrate";
 import type { TestResult } from "@/sandbox/protocol";
 import { runTestsInFrame } from "@/sandbox/runTests";
 import { useAppDispatch } from "@/store/hooks";
+import { testRan } from "@/store/progressSlice";
 import { recordSolve } from "@/store/thunks";
 import type { Challenge, Files, LibraryName } from "@/worlds";
 
@@ -54,6 +55,7 @@ export function useChallengeRun({ challenge, entry, libs, getFiles, anchorRef, o
       onLoadingLibs: () => mounted.current && setState({ phase: "running", loadingLibs: true }),
     });
     running.current = false;
+    dispatch(testRan(challenge.id)); // tries are counted until the challenge is passed: they rate how well it went
     if (!mounted.current) return; // the learner navigated away while the tests ran
 
     if (outcome.error) return setState({ phase: "error", message: outcome.error });
@@ -65,7 +67,10 @@ export function useChallengeRun({ challenge, entry, libs, getFiles, anchorRef, o
     const solve = dispatch(recordSolve(challenge.id));
     if (solve.first) {
       celebrate(anchorRef.current);
-      toast(solve.xp ? `+${solve.xp} XP` : "Solved · 0 XP because the solution was revealed", solve.xp ? "sparkles" : "check");
+      toast(
+        solve.xp ? `+${solve.xp} XP${solve.daily ? " · daily challenge bonus" : ""}` : "Solved · 0 XP because the solution was revealed",
+        solve.xp ? "sparkles" : "check",
+      );
       if (solve.newlyUnlocked) {
         const w = solve.newlyUnlocked;
         setTimeout(() => toast(`World ${w.id} unlocked: ${w.title}`, "trophy", 3500), 1800);

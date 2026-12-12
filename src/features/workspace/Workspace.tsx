@@ -4,12 +4,14 @@ import { CodeEditor } from "@/editor/CodeEditor";
 import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/cn";
 import { usePreview, type PreviewStatus } from "@/sandbox/usePreview";
+import { useTypeCheck } from "@/typecheck/useTypeCheck";
 import { useAppSelector } from "@/store/hooks";
 import { selectTs } from "@/store/selectors";
 import type { Files, LibraryName } from "@/worlds";
 import { ConsolePanel, type LogLine } from "./ConsolePanel";
 import { FileTabs } from "./FileTabs";
 import { PreviewPane } from "./PreviewPane";
+import { ProblemsPanel } from "./ProblemsPanel";
 
 const PREVIEW_DEBOUNCE_MS = 450;
 const MAX_LOG_LINES = 300;
@@ -69,7 +71,8 @@ export function Workspace({
   const [dark, setDark] = useState(false);
   const [status, setStatus] = useState<PreviewStatus>("ok");
   const [showTarget, setShowTarget] = useState(false);
-  const [tab, setTab] = useState<"tests" | "console">(tests ? "tests" : "console");
+  const [tab, setTab] = useState<"tests" | "console" | "problems">(tests ? "tests" : "console");
+  const [jump, setJump] = useState<{ file: string; pos: number; nonce: number } | undefined>();
   const [logs, setLogs] = useState<LogLine[]>([]);
   const [logCount, setLogCount] = useState(0);
   const logId = useRef(0);
@@ -84,6 +87,10 @@ export function Workspace({
   });
 
   useImperativeHandle(ref, () => ({ showTests: () => setTab("tests") }), []);
+
+  // TypeScript mode: type-check the project in a worker (the compiler is downloaded on first use; JS mode loads nothing)
+  const check = useTypeCheck(files, ts && names.some((n) => /\.tsx?$/.test(n)));
+  const typeErrors = check.errorCount;
 
   // Re-run the preview shortly after the learner stops typing; immediately for the first run, a reset or the Target toggle.
   const previewFiles = showTarget && targetFiles ? targetFiles : files;
@@ -148,6 +155,8 @@ export function Workspace({
           resetKey={resetKey}
           onChange={handleEdit}
           onRun={onRun}
+          diagnostics={check.byFile[active]}
+          jump={jump}
           className="border-r border-line max-[960px]:h-[360px] max-[960px]:border-r-0 max-[960px]:border-b"
         />
         <PreviewPane
@@ -181,9 +190,44 @@ export function Workspace({
             label="Console"
             count={String(logCount)}
           />
+          {check.status !== "off" && (
+            <ResultTab
+              active={tab === "problems"}
+              onClick={() => setTab("problems")}
+              icon={typeErrors ? "circle-x" : "circle-check"}
+              label="Problems"
+              count={check.status === "loading" ? "…" : String(check.problems.length)}
+            />
+          )}
         </div>
         <div className="max-h-[300px] overflow-auto border-t border-line bg-surface-2 px-3.5 py-2.5">
-          {tests && tab === "tests" ? tests.content : <ConsolePanel logs={logs} />}
+          {tab === "problems" && check.status !== "off" ? (
+            <ProblemsPanel
+              result={check}
+              texts={files}
+              onOpen={(p) => {
+                setSelected(p.file);
+                setJump({ file: p.file, pos: p.from, nonce: Date.now() });
+              }}
+            />
+          ) : tests && tab === "tests" ? (
+            <>
+              {typeErrors > 0 && (
+                <div className="mb-2 flex items-center gap-2 rounded-lg border border-warning/35 bg-warning-soft px-3 py-1.5 text-[0.82rem]">
+                  <Icon name="triangle-alert" className="text-warning" />
+                  <span>
+                    {typeErrors} type {typeErrors === 1 ? "error" : "errors"}: the tests still run, because types are removed before the code runs.{" "}
+                    <button type="button" onClick={() => setTab("problems")} className="cursor-pointer font-medium underline">
+                      Show problems
+                    </button>
+                  </span>
+                </div>
+              )}
+              {tests.content}
+            </>
+          ) : (
+            <ConsolePanel logs={logs} />
+          )}
         </div>
       </div>
     </div>

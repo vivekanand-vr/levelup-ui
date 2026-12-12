@@ -1,4 +1,8 @@
 @import "tailwindcss";
+/* The class names the editor autocompletes (a data file) are not classes this app uses: do not generate CSS for them */
+@source not "../editor/tailwind";
+/* TypeScript's declaration files are not either */
+@source not "../typecheck";
 @import "./theme.css";
 @import "./base.css";
 @import "./prose.css";

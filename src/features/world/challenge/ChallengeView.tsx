@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/Button";
 import { Card, Eyebrow } from "@/components/ui/Card";
@@ -6,12 +6,14 @@ import { DifficultyBadge } from "@/components/ui/Difficulty";
 import { Feedback } from "@/components/ui/Feedback";
 import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
-import { draftKey, entryOf, solutionFiles, starterFiles, testNames } from "@/core/files";
+import { draftKey, entryOf, modeOf, solutionFiles, starterFiles, testNames } from "@/core/files";
 import { hintCount } from "@/core/progress";
+import { formatTime, speedrunKey } from "@/core/speedrun";
 import { downloadBytes, exportNextZip } from "@/export/download";
 import { isNextProject } from "@/export/nextProject";
 import { useToast } from "@/hooks/useToast";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
+import { recordSpeedrun } from "@/store/thunks";
 import { draftCleared, draftSaved, hintShown, solutionRevealed } from "@/store/progressSlice";
 import type { Challenge, Files, WorldSummary } from "@/worlds";
 import { Workspace, type WorkspaceHandle } from "../../workspace/Workspace";
@@ -19,6 +21,7 @@ import { useProjectFiles } from "../../workspace/useProjectFiles";
 import { CapstoneSummary } from "./CapstoneSummary";
 import { HintList } from "./HintList";
 import { SolutionsPanel } from "./SolutionsPanel";
+import { SpeedRunBar } from "./SpeedRunBar";
 import { TestsPanel } from "./TestsPanel";
 import { useChallengeRun } from "./useChallengeRun";
 
@@ -62,7 +65,10 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
     getFiles: project.getFiles,
     anchorRef: runButton,
     onStart: () => workspace.current?.showTests(),
-    onPassed: () => setShowSolutions(true),
+    onPassed: () => {
+      setShowSolutions(true);
+      finishSpeedRun();
+    },
   });
 
   const running = state.phase === "running";
@@ -72,6 +78,45 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
       : names.length
         ? `0/${names.length}`
         : "";
+
+  // ------------------------------------------------------------ speed run
+  // A replay of a solved challenge against the clock. The learner's own code is put aside and comes back afterwards.
+  const best = useAppSelector((s) => s.game.speedruns[speedrunKey(challenge.id, modeOf(ts))]?.best);
+  const [speedRun, setSpeedRun] = useState<{ startedAt: number; backup: Files } | null>(null);
+  const speedRunRef = useRef(speedRun);
+  speedRunRef.current = speedRun;
+
+  function restoreCode(backup: Files) {
+    project.replace(backup);
+    dispatch(draftSaved({ key, files: backup }));
+  }
+  function startSpeedRun() {
+    setSpeedRun({ startedAt: Date.now(), backup: project.getFiles() });
+    project.replace(starterFiles(challenge, ts));
+    dispatch(draftCleared(key));
+    workspace.current?.showTests();
+  }
+  function cancelSpeedRun() {
+    if (speedRun) restoreCode(speedRun.backup);
+    setSpeedRun(null);
+  }
+  function finishSpeedRun() {
+    const current = speedRunRef.current;
+    if (!current) return;
+    const ms = Date.now() - current.startedAt;
+    const result = dispatch(recordSpeedrun(challenge.id, modeOf(ts), ms));
+    toast(result.improved ? `New best time: ${formatTime(ms)}` : `${formatTime(ms)} (best: ${formatTime(result.best)})`, "gauge");
+    restoreCode(current.backup);
+    setSpeedRun(null);
+  }
+  // leaving in the middle of a run must not lose the learner's solution
+  useEffect(
+    () => () => {
+      const current = speedRunRef.current;
+      if (current) dispatch(draftSaved({ key, files: current.backup }));
+    },
+    [dispatch, key],
+  );
 
   function resetCode() {
     if (!window.confirm("Replace your code with the starter code?")) return;
@@ -139,6 +184,8 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
         </div>
       </Card>
 
+      {speedRun && <SpeedRunBar startedAt={speedRun.startedAt} best={best} onCancel={cancelSpeedRun} />}
+
       <HintList hints={hints} shown={hintsShown} />
 
       {state.phase === "error" && <Feedback kind="err">{state.message}</Feedback>}
@@ -176,15 +223,26 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
           tests={{ count, content: <TestsPanel names={names} state={state} /> }}
           toolbar={
             <>
-              <Button variant="ghost" size="sm" onClick={resetCode} title="Go back to the starter code">
+              {solved && !speedRun && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={startSpeedRun}
+                  title={best !== undefined ? `Replay it against the clock. Best: ${formatTime(best)}` : "Replay it against the clock"}
+                >
+                  <Icon name="gauge" size="sm" />
+                  Speed run{best !== undefined ? ` · ${formatTime(best)}` : ""}
+                </Button>
+              )}
+              <Button variant="ghost" size="sm" onClick={resetCode} disabled={!!speedRun} title="Go back to the starter code">
                 <Icon name="rotate-ccw" size="sm" />
                 Reset
               </Button>
-              <Button variant="ghost" size="sm" onClick={askHint} title="Halves the XP for this challenge">
+              <Button variant="ghost" size="sm" onClick={askHint} disabled={!!speedRun} title="Halves the XP for this challenge">
                 <Icon name="lightbulb" size="sm" />
                 Hint
               </Button>
-              <Button variant="ghost" size="sm" onClick={revealSolution} title="0 XP for this challenge">
+              <Button variant="ghost" size="sm" onClick={revealSolution} disabled={!!speedRun} title="0 XP for this challenge">
                 <Icon name="flag" size="sm" />
                 Solution
               </Button>
@@ -206,7 +264,7 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
         />
       </div>
 
-      {showSolutions && <SolutionsPanel ref={solutionsBox} challenge={challenge} ts={ts} onLoad={loadSolution} />}
+      {showSolutions && !speedRun && <SolutionsPanel ref={solutionsBox} challenge={challenge} ts={ts} onLoad={loadSolution} />}
 
       <div className="flex justify-between gap-2">
         <Button disabled={!prev} onClick={() => prev && navigate(`/w/${world.id}/c/${prev.id}`)}>

@@ -1,11 +1,13 @@
 import { Link, useMatch, useNavigate } from "react-router-dom";
 import { Icon } from "@/components/ui/Icon";
 import { CHALLENGES, TOTAL_XP } from "@/core/catalog";
-import { pickPractice } from "@/core/practice";
-import { isWorldUnlocked, xpTotal } from "@/core/progress";
+import { PRACTICE_LABEL, pickPractice } from "@/core/practice";
+import { dayStr, isWorldUnlocked, xpTotal } from "@/core/progress";
+import { dueIds } from "@/core/review";
+import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/cn";
 import { useAppDispatch, useAppSelector, useAppStore } from "@/store/hooks";
-import { selectSolved } from "@/store/selectors";
+import { selectReviews, selectSolved } from "@/store/selectors";
 import { drawerSet } from "@/store/uiSlice";
 import { WORLDS } from "@/worlds";
 import { RankMeter } from "./RankMeter";
@@ -16,13 +18,15 @@ import { TsToggle } from "./TsToggle";
 interface NavItemProps {
   icon: string;
   selected?: boolean;
+  /** A small count next to the label (for example challenges due for review). */
+  badge?: number;
   onClick: () => void;
   title?: string;
   children: string;
 }
 
 /** A pill in the main nav: icon + label (label hidden on small screens). */
-function NavItem({ icon, selected, onClick, title, children }: NavItemProps) {
+function NavItem({ icon, selected, badge, onClick, title, children }: NavItemProps) {
   return (
     <button
       type="button"
@@ -36,6 +40,11 @@ function NavItem({ icon, selected, onClick, title, children }: NavItemProps) {
     >
       <Icon name={icon} className={selected ? "text-accent-text" : undefined} />
       <span className="max-md:sr-only">{children}</span>
+      {!!badge && (
+        <span className="grid min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[0.68rem] leading-[18px] font-semibold text-on-accent" aria-label={`${badge} due for review`}>
+          {badge}
+        </span>
+      )}
     </button>
   );
 }
@@ -46,15 +55,21 @@ export function TopBar() {
   const dispatch = useAppDispatch();
   const store = useAppStore();
   const onPlayground = !!useMatch("/playground");
+  const onBadges = !!useMatch("/badges");
   const drawerOpen = useAppSelector((s) => s.ui.drawerOpen);
+  const toast = useToast();
   const solved = useAppSelector(selectSolved);
+  const reviews = useAppSelector(selectReviews);
   const courseShare = TOTAL_XP ? xpTotal(solved) / TOTAL_XP : 0;
+  const due = dueIds(reviews, solved, dayStr(new Date())).length;
 
   function practice() {
     const { progress, settings } = store.getState();
     const pool = CHALLENGES.filter((e) => isWorldUnlocked(WORLDS, e.world, progress.solved, settings.unlockAll));
-    const pick = pickPractice(pool, progress.solved);
-    if (pick) navigate(`/w/${pick.world.id}/c/${pick.challenge.id}`);
+    const pick = pickPractice(pool, progress.solved, progress.reviews, dayStr(new Date()));
+    if (!pick) return;
+    toast(`${PRACTICE_LABEL[pick.reason]}: ${pick.entry.challenge.title}`, pick.reason === "due" ? "refresh-cw" : "shuffle");
+    navigate(`/w/${pick.entry.world.id}/c/${pick.entry.challenge.id}`);
   }
 
   return (
@@ -78,14 +93,22 @@ export function TopBar() {
         aria-label="Main"
         className="flex gap-0.5 rounded-full border border-line bg-surface/60 p-[3px] max-sm:mx-auto max-[400px]:gap-0"
       >
-        <NavItem icon="map" selected={!onPlayground} onClick={() => navigate("/")}>
+        <NavItem icon="map" selected={!onPlayground && !onBadges} onClick={() => navigate("/")}>
           Map
         </NavItem>
         <NavItem icon="flask-conical" selected={onPlayground} onClick={() => navigate("/playground")}>
           Playground
         </NavItem>
-        <NavItem icon="shuffle" onClick={practice} title="Random challenge from what you have unlocked">
+        <NavItem
+          icon="shuffle"
+          badge={due}
+          onClick={practice}
+          title={due ? `${due} challenge${due === 1 ? "" : "s"} due for review. Practice brings back the ones you found hard.` : "A challenge to practise: due ones first, then new ones"}
+        >
           Practice
+        </NavItem>
+        <NavItem icon="trophy" selected={onBadges} onClick={() => navigate("/badges")} title="Badges, speed run times and daily challenges">
+          Badges
         </NavItem>
         <NavItem
           icon="book-marked"

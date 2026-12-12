@@ -1,4 +1,5 @@
 import type { Files } from "@/worlds";
+import type { ReviewData } from "./review";
 
 /** "js" or "ts": the language the learner is working in. Drafts are saved per mode. */
 export type Mode = "js" | "ts";
@@ -21,6 +22,10 @@ export interface ProgressState {
   days: string[];
   /** Playground files per mode. */
   playground: Partial<Record<Mode, { files: Files }>>;
+  /** When each solved challenge is next due for review (Practice). Saves from before it existed get these when loaded. */
+  reviews: Record<string, ReviewData>;
+  /** Test runs since the challenge was last passed: how many tries a solve took. */
+  runs: Record<string, number>;
 }
 
 export interface SettingsState {

@@ -18,8 +18,8 @@ export function MapSettings() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   function exportProgress() {
-    const { progress, settings } = store.getState();
-    const url = URL.createObjectURL(new Blob([JSON.stringify(toPersisted({ progress, settings }))], { type: "application/json" }));
+    const { progress, settings, game } = store.getState();
+    const url = URL.createObjectURL(new Blob([JSON.stringify(toPersisted({ progress, settings, game }))], { type: "application/json" }));
     const a = document.createElement("a");
     a.href = url;
     a.download = "levelup-ui-progress.json";

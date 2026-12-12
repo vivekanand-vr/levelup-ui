@@ -1,4 +1,5 @@
 import { createHashRouter, Navigate, type RouteObject } from "react-router-dom";
+import { BadgesPage } from "@/features/badges/BadgesPage";
 import { MapPage } from "@/features/map/MapPage";
 import { PlaygroundPage } from "@/features/playground/PlaygroundPage";
 import { ChallengePage } from "@/features/world/challenge/ChallengePage";
@@ -15,6 +16,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <MapPage /> },
       { path: "playground", element: <PlaygroundPage /> },
+      { path: "badges", element: <BadgesPage /> },
       {
         path: "w/:worldId",
         element: <WorldLayout />,

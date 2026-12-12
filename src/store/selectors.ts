@@ -6,3 +6,8 @@ export const selectTheme = (s: RootState) => s.settings.theme;
 export const selectSolved = (s: RootState) => s.progress.solved;
 export const selectRevealed = (s: RootState) => s.progress.revealed;
 export const selectDays = (s: RootState) => s.progress.days;
+
+export const selectReviews = (s: RootState) => s.progress.reviews;
+export const selectGame = (s: RootState) => s.game;
+export const selectAchievements = (s: RootState) => s.game.achievements;
+export const selectSpeedruns = (s: RootState) => s.game.speedruns;

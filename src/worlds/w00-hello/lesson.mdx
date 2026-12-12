@@ -60,7 +60,7 @@ A component must return a single element. To return several siblings without add
 
 <TsNote>
 
-In TypeScript mode the files are `.tsx`. Components work the same; TypeScript adds **types**. A component's return type is inferred, so you rarely write it. You can annotate it when you want to: `function App(): JSX.Element`. Types are removed before the code runs: the playground checks syntax but doesn't report type errors.
+In TypeScript mode the files are `.tsx`. Components work the same; TypeScript adds **types**. A component's return type is inferred, so you rarely write it. You can annotate it when you want to: `function App(): JSX.Element`. Types are removed before the code runs, so your tests run even when the **Problems** tab lists type errors; the editor underlines them in red as you type.
 
 </TsNote>
 

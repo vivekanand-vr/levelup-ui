@@ -1,4 +1,5 @@
 import { configureStore, type ThunkAction, type UnknownAction } from "@reduxjs/toolkit";
+import { gameReducer } from "./gameSlice";
 import { progressReducer } from "./progressSlice";
 import { settingsReducer } from "./settingsSlice";
 import { uiReducer } from "./uiSlice";
@@ -7,7 +8,7 @@ import type { Preloaded } from "./persistence";
 /** Build a store. The app passes saved state in (see main.tsx); tests start empty or pass their own. */
 export function makeStore(preloadedState?: Preloaded) {
   return configureStore({
-    reducer: { progress: progressReducer, settings: settingsReducer, ui: uiReducer },
+    reducer: { progress: progressReducer, settings: settingsReducer, game: gameReducer, ui: uiReducer },
     preloadedState,
   });
 }

@@ -50,6 +50,16 @@ Inside the page:
 5. **After every solve, read all the solutions.** Each one shows a different technique: `&&` vs ternary, state vs reducer, effect vs event handler.
 6. **Console** (below the editor) shows `console.log` output and React's warnings from your app.
 7. **Playground:** free coding with several files. **Store API:** the fake ShopVerse back-end you can `import` from `"shopverse"`.
+8. **Tailwind autocomplete:** inside `className="…"` (and `clsx(…)` / `cn(…)` calls) the editor suggests Tailwind classes as you type, with colour swatches and variants after `hover:`, `md:` and so on. The list is generated from Tailwind itself (`npm run build:tailwind`) and loads the first time you type a class.
+
+### Practice, daily challenge, badges and speed runs
+
+- **Practice** (top bar) is spaced repetition. Every solved challenge has a review date: a clean first-try solve comes back after 3 days, one solved with a hint or the solution tomorrow, and each good review lets the gap grow (3, 6, then longer; a bad one starts over). Practice offers the challenge that is **due** first, then a **new** one, then any, and tells you why. The number on the button is how many are due today. Saves from before this existed get review dates from the day each challenge was solved.
+- **Daily challenge** (on the map): one challenge per calendar day, the same all day, chosen from what you can open and have not solved. Solving it for the first time gives **double XP** and counts towards the streak. It changes at local midnight.
+- **Badges** (top bar): *First solve*, streaks, a boss solved without help, *Finished World N* for every world, daily challenges and speed runs. Each is granted once and saved with your progress.
+- **Speed run:** after solving a challenge, **Speed run** puts the editor back at the starter code and starts a clock; passing every test records your time. Your best time per challenge is kept separately for JS and TS mode, and your own solution comes back when the run ends.
+
+All of it is saved with your progress, and is part of **Export / Import**; saves from before these features load without it.
 
 | Difficulty | XP | Ranks |
 |---|---|---|
@@ -66,8 +76,11 @@ With **TS** on:
 - every file becomes `.tsx` and type annotations are allowed
 - lessons show extra TypeScript notes
 - solutions are shown in their typed versions
+- **type errors are checked as you type**: a red squiggle, a mark in the gutter, and a **Problems** tab under the editor that lists every problem and jumps to it
 
-Your code in JavaScript and in TypeScript mode is saved separately. Types are removed before the code runs, so the playground reports syntax errors but **not type errors**. Use an editor such as VS Code for full type checking.
+Your code in JavaScript and in TypeScript mode is saved separately. The type check runs in a Web Worker with the real TypeScript compiler (version 5.9, with the declarations of `react`, `react-dom` and `shopverse`), starts about a second after you stop typing, and is downloaded the first time you use TS mode (about 1.4 MB gzipped, never in JS mode). Types are still removed before the code runs, so **tests run even when there are type errors**; a notice says how many.
+
+The check is deliberately relaxed (`strict` is off, as in the exported Next.js projects), because many starters are plain JavaScript renamed to `.tsx`. It still reports wrong types, wrong props, unknown names and missing modules. Libraries such as Redux Toolkit and the `next/*` modules can be imported but are untyped (`any`).
 
 ---
 
@@ -225,7 +238,7 @@ src/worlds/w04-state/
 ### How the app works
 
 - **Routing:** hash routes (`#/w/4/c/w4-03`), the same URLs as the first version.
-- **State:** Redux Toolkit. `progress` (solved, hints, drafts, streak days, playground files), `settings` (TypeScript mode, unlock-all, theme), `ui` (toast, drawer).
+- **State:** Redux Toolkit. `progress` (solved, hints, drafts, streak days, playground files, review schedule), `game` (badges, speed run times, the daily challenge), `settings` (TypeScript mode, unlock-all, theme), `ui` (toast, drawer).
   Saved to `localStorage` under the **same keys as the first version**, so existing progress carries over. Saving is debounced so typing never blocks.
 - **Styling:** Tailwind utilities in the components. Colours are design tokens (CSS variables in `theme.css`) exposed to Tailwind (`bg-surface`, `text-muted`, `border-line`, ...), so light and dark themes are one attribute switch.
   Authored lesson HTML is styled by `styles/prose.css`.
@@ -238,7 +251,7 @@ src/worlds/w04-state/
 
 - **Only the bundled libraries can be imported inside the preview:** `react`, `react-dom`, `react-dom/client` and `shopverse`. There's no npm inside the page.
 - **No server features.** Server Components and Server Actions are explained in World 12 but can't run here.
-- **No type checking.** TypeScript is compiled, not type-checked.
+- **Type checking is relaxed and partly untyped.** TS mode type-checks with the real compiler, but without `strict`, and the optional libraries (Redux Toolkit, Radix, …) and `next/*` are `any`. Types for `shopverse` are checked against the runtime by a test.
 - **Endless loops freeze the tab.** A truly endless loop, such as `while (true)`, can freeze the page. Reload it; your code is saved.
 
 ---
@@ -269,10 +282,5 @@ React Router, TanStack Query and Zustand fit between worlds 13 and 14.
 2. *File size.* Radix and RTK make the download bigger, hence loading libraries per world (Phase 2).
 
 ### Other ideas
-- Load each world on demand (`import()` per world) so the first page load is smaller. The whole course is currently one ~500 kB (gzip) bundle.
-- Lessons as MDX: real components (`<Tip>`, `<Example>`, `<Quiz>`) instead of HTML strings and CSS classes.
-- Type checking in TS mode (the TypeScript compiler loaded on demand).
-- Tailwind class autocomplete in the editor.
-- Spaced-repetition Practice that brings back challenges you found hard.
-- Daily challenge, achievements, speed runs.
+- Convert the remaining lessons to MDX (`node tools/lesson-to-mdx.mjs <world id>`).
 - An installable app (PWA), and a single-file build that works from `file://`.

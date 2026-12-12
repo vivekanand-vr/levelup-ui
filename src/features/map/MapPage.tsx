@@ -9,6 +9,7 @@ import { selectDays, selectSolved, selectUnlockAll } from "@/store/selectors";
 import { WORLDS } from "@/worlds";
 import { ActSection } from "./ActSection";
 import { CourseComplete } from "./CourseComplete";
+import { DailyChallenge } from "./DailyChallenge";
 import { groupIntoActs, journey, worldHue } from "./journey";
 import { MapSettings } from "./MapSettings";
 import { PlayerCard } from "./PlayerCard";
@@ -101,6 +102,7 @@ export function MapPage() {
       </section>
 
       {path.complete && <CourseComplete />}
+      <DailyChallenge />
 
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
