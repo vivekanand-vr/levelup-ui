@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { WORLDS, type WorldSummary } from "@/worlds";
-import { groupIntoActs, journey } from "./journey";
+import { groupIntoActs, journey } from "@/features/map/journey";
 
 const solveAll = (worlds: readonly WorldSummary[]) =>
   Object.fromEntries(worlds.flatMap((w) => w.challenges.map((c) => [c.id, { xp: 10, at: 0 }])));

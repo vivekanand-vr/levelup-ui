@@ -3,7 +3,7 @@ import { CompletionContext } from "@codemirror/autocomplete";
 import type { CompletionResult } from "@codemirror/autocomplete";
 import { javascript } from "@codemirror/lang-javascript";
 import { EditorState } from "@codemirror/state";
-import { completionSwatch, preloadTailwindData, tailwindClassCompletion, tailwindClassSource } from "./completion";
+import { completionSwatch, preloadTailwindData, tailwindClassCompletion, tailwindClassSource } from "@/editor/tailwind/completion";
 
 beforeAll(() => preloadTailwindData());
 

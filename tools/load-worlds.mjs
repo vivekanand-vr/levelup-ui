@@ -2,7 +2,7 @@
 // Shared by tools/verify.mjs and tools/build-worlds-manifest.mjs.
 //
 // Lessons written as MDX (lesson.mdx) become a stub component here: Node only needs the worlds' data (challenges,
-// examples), never the rendered lesson. MDX syntax is checked by src/worlds/lessons.test.ts and by the Vite build.
+// examples), never the rendered lesson. MDX syntax is checked by src/test/worlds/lessons.test.ts and by the Vite build.
 import path from "node:path";
 import { build } from "esbuild";
 

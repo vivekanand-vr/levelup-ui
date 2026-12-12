@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTime, speedrunKey, withTime } from "./speedrun";
+import { formatTime, speedrunKey, withTime } from "@/core/speedrun";
 
 describe("speed runs", () => {
   it("keeps a record per challenge and per mode", () => {

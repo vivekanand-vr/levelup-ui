@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { WORLDS, type WorldSummary } from "@/worlds";
-import { TOTAL_XP } from "./catalog";
-import { XP_BY_DIFFICULTY } from "./constants";
-import { dayStr, gateOf, hintCount, isWorldUnlocked, rankFor, solvedIn, streak, xpForSolve, xpTotal } from "./progress";
+import { TOTAL_XP } from "@/core/catalog";
+import { XP_BY_DIFFICULTY } from "@/core/constants";
+import { dayStr, gateOf, hintCount, isWorldUnlocked, rankFor, solvedIn, streak, xpForSolve, xpTotal } from "@/core/progress";
 
 const solveAll = (n: number, world = WORLDS[0]) =>
   Object.fromEntries(world.challenges.slice(0, n).map((c) => [c.id, { xp: XP_BY_DIFFICULTY[c.difficulty], at: 0 }]));

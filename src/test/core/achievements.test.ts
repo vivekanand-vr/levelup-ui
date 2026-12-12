@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WorldSummary } from "@/worlds";
-import { badgesFor, newlyEarned, type Snapshot } from "./achievements";
-import { dayStr } from "./progress";
+import { badgesFor, newlyEarned, type Snapshot } from "@/core/achievements";
+import { dayStr } from "@/core/progress";
 
 const world = (id: number, difficulties: (1 | 2 | 3 | 4)[]): WorldSummary => ({
   id,

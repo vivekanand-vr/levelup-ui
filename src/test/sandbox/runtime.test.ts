@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 
 const nodeRequire = createRequire(import.meta.url);
-const RT = nodeRequire("../../public/sandbox/runtime.js") as {
+const RT = nodeRequire("../../../public/sandbox/runtime.js") as {
   createRequire: (
     files: Record<string, string>,
     libs: Record<string, unknown>,

@@ -2,14 +2,14 @@ import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import { ALL_WORLDS } from "@/worlds/all";
 import { solutionFiles, starterFiles } from "@/core/files";
-import { LIBRARY_PACKAGES, NEXT_VERSION, pinned } from "./dependencies";
-import { exportNextZip } from "./download";
-import { buildNextProject, isNextProject } from "./nextProject";
-import { SHOPVERSE_EXPORTS, shopverseModuleSource } from "./shopverseModule";
-import { createZip, readStoredZip } from "./zip";
+import { LIBRARY_PACKAGES, NEXT_VERSION, pinned } from "@/export/dependencies";
+import { exportNextZip } from "@/export/download";
+import { buildNextProject, isNextProject } from "@/export/nextProject";
+import { SHOPVERSE_EXPORTS, shopverseModuleSource } from "@/export/shopverseModule";
+import { createZip, readStoredZip } from "@/export/zip";
 
 const nodeRequire = createRequire(import.meta.url);
-const RT = nodeRequire("../../public/sandbox/runtime.js");
+const RT = nodeRequire("../../../public/sandbox/runtime.js");
 const Sucrase = nodeRequire("sucrase");
 
 const find = (id: string) => {

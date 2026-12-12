@@ -1,6 +1,6 @@
 /**
  * Type declarations for the fake store API (the "shopverse" module). They describe public/sandbox/runtime.js;
- * src/typecheck/shopverseTypes.test.ts fails when the two drift apart.
+ * src/test/typecheck/shopverseTypes.test.ts fails when the two drift apart.
  */
 export const SHOPVERSE_DTS = `declare module "shopverse" {
   export interface Product {

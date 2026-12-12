@@ -5,10 +5,10 @@ import { dayStr } from "@/core/progress";
 import { addDays } from "@/core/review";
 import { speedrunKey } from "@/core/speedrun";
 import { WORLDS } from "@/worlds";
-import { makeStore } from "./index";
-import { attachPersistence, loadPreloadedState, toPersisted } from "./persistence";
-import { hintShown, progressImported, solutionRevealed, testRan } from "./progressSlice";
-import { ensureDailyPick, checkAchievements, recordSolve, recordSpeedrun } from "./thunks";
+import { makeStore } from "@/store";
+import { attachPersistence, loadPreloadedState, toPersisted } from "@/store/persistence";
+import { hintShown, progressImported, solutionRevealed, testRan } from "@/store/progressSlice";
+import { ensureDailyPick, checkAchievements, recordSolve, recordSpeedrun } from "@/store/thunks";
 
 const storage = (initial: Record<string, string> = {}) => {
   const data = new Map(Object.entries(initial));

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ALL_WORLDS } from "./all";
-import { loadableWorldIds } from "./load";
-import manifest from "./manifest.json";
-import { sortWorlds } from "./order";
-import type { World } from "./types";
+import { ALL_WORLDS } from "@/worlds/all";
+import { loadableWorldIds } from "@/worlds/load";
+import manifest from "@/worlds/manifest.json";
+import { sortWorlds } from "@/worlds/order";
+import type { World } from "@/worlds/types";
 
 const summarise = ({ lesson, examples, challenges, ...meta }: World) => {
   void lesson;

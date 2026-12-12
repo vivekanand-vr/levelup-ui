@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { makeStore } from "@/store";
 import { loadPreloadedState } from "@/store/persistence";
 import { tsSet } from "@/store/settingsSlice";
-import { Example, LessonProvider, Quiz, TsNote } from "./lessonComponents";
+import { Example, LessonProvider, Quiz, TsNote } from "@/features/world/lesson/lessonComponents";
 
 function mount(ui: React.ReactNode, ts = false) {
   const store = makeStore(loadPreloadedState({ getItem: () => null } as unknown as Storage));

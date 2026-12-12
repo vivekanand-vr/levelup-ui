@@ -9,7 +9,7 @@ import { progressImported } from "@/store/progressSlice";
 import { tsSet, unlockAllSet } from "@/store/settingsSlice";
 import { loadWorld, WORLDS } from "@/worlds";
 import { resetWorldCache } from "@/worlds/load";
-import { routes } from "./router";
+import { routes } from "@/app/router";
 
 function mount(path: string, setup?: (store: ReturnType<typeof makeStore>) => void) {
   const store = makeStore(loadPreloadedState({ getItem: () => null } as unknown as Storage));

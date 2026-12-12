@@ -2,11 +2,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { beforeAll, describe, expect, it } from "vitest";
-import { createChecker, type Checker, type TypeAssets } from "./checker";
+import { createChecker, type Checker, type TypeAssets } from "@/typecheck/checker";
 
 const require = createRequire(import.meta.url);
 const ts = require("typescript5");
-const modules = path.resolve(__dirname, "../../node_modules");
+const modules = path.resolve(__dirname, "../../../node_modules");
 
 /** The same files assets.ts globs for the worker, read from disk. */
 function loadAssets(): TypeAssets {

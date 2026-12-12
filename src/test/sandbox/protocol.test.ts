@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import LIBRARIES from "./libraries.json";
-import { LIBRARY_NAMES, modulesOf } from "./libraries";
-import { isSandboxMessage, previewMessage, testMessage } from "./protocol";
+import LIBRARIES from "@/sandbox/libraries.json";
+import { LIBRARY_NAMES, modulesOf } from "@/sandbox/libraries";
+import { isSandboxMessage, previewMessage, testMessage } from "@/sandbox/protocol";
 
 describe("host messages", () => {
   it("a preview carries the libraries to load", () => {

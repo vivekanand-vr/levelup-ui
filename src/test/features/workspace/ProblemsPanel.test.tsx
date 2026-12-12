@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Diagnostic } from "@/typecheck/checker";
 import type { TypeCheckResult } from "@/typecheck/useTypeCheck";
-import { lineColumn, ProblemsPanel } from "./ProblemsPanel";
+import { lineColumn, ProblemsPanel } from "@/features/workspace/ProblemsPanel";
 
 const result = (over: Partial<TypeCheckResult>): TypeCheckResult => ({ status: "ready", byFile: {}, problems: [], errorCount: 0, ...over });
 

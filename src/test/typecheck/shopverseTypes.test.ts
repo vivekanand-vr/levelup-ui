@@ -1,10 +1,10 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import { SHOPVERSE_DTS } from "./shopverseTypes";
+import { SHOPVERSE_DTS } from "@/typecheck/shopverseTypes";
 
 const require = createRequire(import.meta.url);
 const ts = require("typescript5");
-const RT = require("../../public/sandbox/runtime.js");
+const RT = require("../../../public/sandbox/runtime.js");
 
 // What the declaration file says: exported names, and each interface's members
 const source = ts.createSourceFile("shopverse.d.ts", SHOPVERSE_DTS, ts.ScriptTarget.ES2022, true);

@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { Diagnostic } from "./checker";
-import { useTypeCheck } from "./useTypeCheck";
+import type { Diagnostic } from "@/typecheck/checker";
+import { useTypeCheck } from "@/typecheck/useTypeCheck";
 
 const problem = (file: string, message = "Type 'string' is not assignable to type 'number'."): Diagnostic => ({
   file,

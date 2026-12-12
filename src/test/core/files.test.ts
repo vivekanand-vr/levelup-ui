@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Challenge } from "@/worlds";
-import { draftKey, entryOf, solutionFiles, starterFiles, testNames, toTs } from "./files";
+import { draftKey, entryOf, solutionFiles, starterFiles, testNames, toTs } from "@/core/files";
 
 const challenge: Challenge = {
   id: "w9-01",

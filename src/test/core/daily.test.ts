@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dayStr } from "./progress";
-import { hash, pickDaily } from "./daily";
+import { dayStr } from "@/core/progress";
+import { hash, pickDaily } from "@/core/daily";
 
 const ids = Array.from({ length: 50 }, (_, i) => `w1-${i + 1}`);
 

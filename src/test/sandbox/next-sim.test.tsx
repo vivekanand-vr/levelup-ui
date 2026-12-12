@@ -10,8 +10,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 const nodeRequire = createRequire(import.meta.url);
-const RT = nodeRequire("../../public/sandbox/runtime.js");
-const Next = nodeRequire("../../public/sandbox/next-sim.js");
+const RT = nodeRequire("../../../public/sandbox/runtime.js");
+const Next = nodeRequire("../../../public/sandbox/next-sim.js");
 const Sucrase = nodeRequire("sucrase");
 
 type Files = Record<string, string>;

@@ -47,4 +47,4 @@ These limits are stated in the Next.js lessons, which also link to the real docu
 - `public/sandbox/next-sim.js`: the simulator (framework-free, like `runtime.js`).
 - `public/sandbox/runtime.js`: `runTests` uses it for projects with `app/**/page` files and provides `renderRoute`.
 - `public/sandbox/sandbox.js`: the preview mounts a Next.js project with the URL bar.
-- `src/sandbox/next-sim.test.tsx`: unit tests.
+- `src/test/sandbox/next-sim.test.tsx`: unit tests.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { CatalogEntry } from "./catalog";
-import { pickPractice } from "./practice";
-import { schedule } from "./review";
+import type { CatalogEntry } from "@/core/catalog";
+import { pickPractice } from "@/core/practice";
+import { schedule } from "@/core/review";
 import type { WorldSummary } from "@/worlds";
 
 const world = { id: 1, title: "W", icon: "atom", tagline: "", challenges: [] } as WorldSummary;

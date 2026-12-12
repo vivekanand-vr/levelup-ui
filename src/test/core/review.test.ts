@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, daysBetween, dueIds, isDue, qualityOf, replayQuality, schedule, seedReviews, MIN_EASE, type ReviewData } from "./review";
+import { addDays, daysBetween, dueIds, isDue, qualityOf, replayQuality, schedule, seedReviews, MIN_EASE, type ReviewData } from "@/core/review";
 
 const clean = { runs: 1, hints: 0, revealed: false };
 const T = "2026-03-10";

@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
 import { STORAGE_KEY, THEME_KEY } from "@/core/constants";
 import { WORLDS } from "@/worlds";
-import { makeStore } from "./index";
-import { attachPersistence, loadPreloadedState, toPersisted } from "./persistence";
-import { draftSaved, hintShown, progressImported, solutionRevealed } from "./progressSlice";
-import { themeToggled, tsSet } from "./settingsSlice";
-import { recordSolve } from "./thunks";
-import { toastDismissed, toastShown } from "./uiSlice";
+import { makeStore } from "@/store";
+import { attachPersistence, loadPreloadedState, toPersisted } from "@/store/persistence";
+import { draftSaved, hintShown, progressImported, solutionRevealed } from "@/store/progressSlice";
+import { themeToggled, tsSet } from "@/store/settingsSlice";
+import { recordSolve } from "@/store/thunks";
+import { toastDismissed, toastShown } from "@/store/uiSlice";
 
 const fakeStorage = (initial: Record<string, string> = {}) => {
   const data = new Map(Object.entries(initial));

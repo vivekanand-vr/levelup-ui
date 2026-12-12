@@ -3,10 +3,10 @@ import path from "node:path";
 import { compile } from "@mdx-js/mdx";
 import remarkGfm from "remark-gfm";
 import { describe, expect, it } from "vitest";
-import { ALL_WORLDS } from "./all";
+import { ALL_WORLDS } from "@/worlds/all";
 
 // Every lesson.mdx, as source text, by path (read from disk: importing it would give the compiled component)
-const root = path.resolve(__dirname);
+const root = path.resolve(__dirname, "../../worlds");
 const sources: Record<string, string> = Object.fromEntries(
   fs
     .readdirSync(root)

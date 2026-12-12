@@ -10,7 +10,7 @@ import { makeStore } from "@/store";
 import { loadPreloadedState } from "@/store/persistence";
 import { draftSaved, progressImported } from "@/store/progressSlice";
 import { WORLDS } from "@/worlds";
-import { routes } from "./router";
+import { routes } from "@/app/router";
 
 const [w0] = WORLDS;
 const [c1, c2] = w0.challenges;

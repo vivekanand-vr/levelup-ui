@@ -24,7 +24,7 @@ npm run dev          # http://localhost:5173, with hot reload
 | `npm run build` | Type-checks, then builds to `dist/` |
 | `npm run preview` | Serves the production build locally |
 | `npm run typecheck` | `tsc --noEmit` |
-| `npm test` | Unit and UI tests for the app (Vitest) |
+| `npm test` | Unit and UI tests for the app (Vitest, in `src/test/`) |
 | `npm run verify` | Tests every challenge's starter, solutions and traps (see [docs/AUTHORING.md](docs/AUTHORING.md)) |
 | `npm run build:sandbox` | Rebuilds the libraries the sandbox frame uses (only after changing their versions) |
 | `npm run format` | Prettier on `src/` |
@@ -206,10 +206,11 @@ src/
   editor/                   CodeMirror: theme, editable <CodeEditor>, read-only <CodeBlock>
   sandbox/                  app side of the sandbox: iframe registry, usePreview(), runTestsInFrame()
   store/                    Redux Toolkit: progress / settings / ui slices, persistence, selectors, thunks
-  core/                     pure game rules, no React: XP, ranks, unlocking, streak, file naming (unit-tested)
+  core/                     pure game rules, no React: XP, ranks, unlocking, streak, reviews, badges, file naming
   hooks/, lib/              shared hooks and helpers
   styles/                   Tailwind entry, design tokens (theme.css), base and lesson-prose styles
   worlds/                   the course content, one folder per world (see below)
+  test/                     every unit and UI test of the app, in the same folders as the code it tests
 tools/
   verify.mjs                tests every challenge in Node + jsdom
   build-sandbox-vendor.mjs  rebuilds public/sandbox/vendor
@@ -243,7 +244,7 @@ src/worlds/w04-state/
 - **Styling:** Tailwind utilities in the components. Colours are design tokens (CSS variables in `theme.css`) exposed to Tailwind (`bg-surface`, `text-muted`, `border-line`, ...), so light and dark themes are one attribute switch.
   Authored lesson HTML is styled by `styles/prose.css`.
 - **Lessons:** the lesson HTML is rendered once, and each `data-example` placeholder receives a real React `<ExampleBlock>` through a portal.
-- **Tests for the app:** `npm test` covers the game rules, the store and persistence, and the routing / lesson screens. `npm run verify` covers the course content.
+- **Tests for the app:** all of them live in `src/test/`, in the same folders as the code they test (`src/core/review.ts` is tested by `src/test/core/review.test.ts`), and import the code with the `@/` alias. `npm test` runs them; they cover the game rules, the store and persistence, the sandbox and the Next.js simulator, the editor's type checker and autocomplete, the export, the world manifest and the routing / lesson screens. `src/test/setup.ts` is their shared setup. `npm run verify` covers the course content. A new test file goes in `src/test/<folder>/<name>.test.ts`; `vite.config.mts` only runs files there.
 
 ---
 

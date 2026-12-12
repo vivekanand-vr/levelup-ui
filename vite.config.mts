@@ -17,7 +17,7 @@ export default defineConfig({
   base: "./",
   test: {
     environment: "jsdom",
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/test/**/*.test.{ts,tsx}"],
     css: false,
     setupFiles: ["./src/test/setup.ts"],
   },
