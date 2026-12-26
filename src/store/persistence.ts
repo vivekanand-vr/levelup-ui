@@ -45,6 +45,7 @@ export function loadPreloadedState(storage: Storage = localStorage): Preloaded {
       // a save from before spaced repetition has no reviews: solved challenges get one from the day they were solved
       reviews: seedReviews(solved, hints, revealed, obj("reviews")),
       runs: obj("runs"),
+      stages: obj("stages"),
     },
     game: {
       ...initialGame,

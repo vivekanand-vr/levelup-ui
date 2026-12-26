@@ -4,7 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { CHALLENGES, TOTAL_XP } from "@/core/catalog";
 import { rankFor, xpTotal } from "@/core/progress";
 import { useAppSelector } from "@/store/hooks";
-import { selectSolved } from "@/store/selectors";
+import { selectCourseSolved } from "@/store/selectors";
 import { WORLDS, type WorldSummary } from "@/worlds";
 
 interface CapstoneSummaryProps {
@@ -15,7 +15,7 @@ interface CapstoneSummaryProps {
 
 /** Shown when the last challenge of the final world is solved: what was built, and the project to take away. */
 export function CapstoneSummary({ world, onExport }: CapstoneSummaryProps) {
-  const solved = useAppSelector(selectSolved);
+  const solved = useAppSelector(selectCourseSolved);
   const xp = xpTotal(solved);
   const rank = rankFor(xp, TOTAL_XP).name;
   const solvedCount = Object.keys(solved).length;

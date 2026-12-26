@@ -1,6 +1,6 @@
 import { Link, useMatch, useNavigate } from "react-router-dom";
 import { Icon } from "@/components/ui/Icon";
-import { CHALLENGES, TOTAL_XP } from "@/core/catalog";
+import { CHALLENGES, courseSolved, getWorld, INTERVIEW_CHALLENGES, TOTAL_XP } from "@/core/catalog";
 import { PRACTICE_LABEL, pickPractice } from "@/core/practice";
 import { dayStr, isWorldUnlocked, xpTotal } from "@/core/progress";
 import { dueIds } from "@/core/review";
@@ -34,12 +34,13 @@ function NavItem({ icon, selected, badge, onClick, title, children }: NavItemPro
       title={title}
       aria-current={selected ? "page" : undefined}
       className={cn(
-        "nav-item inline-flex cursor-pointer items-center gap-[7px] rounded-full border-0 px-3.5 py-[6px] text-[0.84rem] font-medium whitespace-nowrap transition-colors max-sm:px-2",
+        "nav-item inline-flex cursor-pointer items-center gap-[7px] rounded-full border-0 px-3.5 py-[6px] text-[0.84rem] font-medium whitespace-nowrap transition-colors max-[820px]:px-2.5",
         selected ? "nav-item-on text-fg" : "bg-transparent text-muted hover:bg-surface-2 hover:text-fg",
       )}
     >
-      <Icon name={icon} className={selected ? "text-accent-text" : undefined} />
-      <span className="max-md:sr-only">{children}</span>
+      {/* Seven items: from 1210 to 1370px only the labels fit, below that only the icons */}
+      <Icon name={icon} className={cn("min-[1210px]:max-[1370px]:hidden", selected && "text-accent-text")} />
+      <span className="max-[1210px]:sr-only">{children}</span>
       {!!badge && (
         <span className="grid min-w-[18px] place-items-center rounded-full bg-accent px-1 text-[0.68rem] leading-[18px] font-semibold text-on-accent" aria-label={`${badge} due for review`}>
           {badge}
@@ -57,16 +58,22 @@ export function TopBar() {
   const onPlayground = !!useMatch("/playground");
   const onBadges = !!useMatch("/badges");
   const onHandbook = !!useMatch("/handbook/*");
+  const inWorld = useMatch("/w/:worldId/*");
+  const onInterview = !!useMatch("/interview") || !!getWorld(inWorld?.params.worldId ?? "")?.track;
   const drawerOpen = useAppSelector((s) => s.ui.drawerOpen);
   const toast = useToast();
   const solved = useAppSelector(selectSolved);
   const reviews = useAppSelector(selectReviews);
-  const courseShare = TOTAL_XP ? xpTotal(solved) / TOTAL_XP : 0;
+  const courseShare = TOTAL_XP ? xpTotal(courseSolved(solved)) / TOTAL_XP : 0;
   const due = dueIds(reviews, solved, dayStr(new Date())).length;
 
   function practice() {
     const { progress, settings } = store.getState();
-    const pool = CHALLENGES.filter((e) => isWorldUnlocked(WORLDS, e.world, progress.solved, settings.unlockAll));
+    // interview questions come back for review once solved, but Practice never brings up a new one
+    const pool = [
+      ...CHALLENGES.filter((e) => isWorldUnlocked(WORLDS, e.world, progress.solved, settings.unlockAll)),
+      ...INTERVIEW_CHALLENGES.filter((e) => progress.solved[e.challenge.id]),
+    ];
     const pick = pickPractice(pool, progress.solved, progress.reviews, dayStr(new Date()));
     if (!pick) return;
     toast(`${PRACTICE_LABEL[pick.reason]}: ${pick.entry.challenge.title}`, pick.reason === "due" ? "refresh-cw" : "shuffle");
@@ -74,7 +81,7 @@ export function TopBar() {
   }
 
   return (
-    <header className="topbar sticky top-0 z-10 flex h-[58px] items-center gap-5 bg-bg/75 px-5 backdrop-blur-xl backdrop-saturate-150 max-sm:h-[54px] max-sm:gap-2 max-sm:px-3">
+    <header className="topbar sticky top-0 z-10 flex h-[58px] items-center gap-5 bg-bg/75 px-5 backdrop-blur-xl backdrop-saturate-150 max-sm:h-auto max-sm:flex-wrap max-sm:gap-2 max-sm:px-3 max-sm:py-2">
       <Link to="/" aria-label="LevelUp UI home" className="group flex items-center gap-2.5 whitespace-nowrap text-fg hover:no-underline">
         <span className="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -92,10 +99,18 @@ export function TopBar() {
 
       <nav
         aria-label="Main"
-        className="flex gap-0.5 rounded-full border border-line bg-surface/60 p-[3px] max-sm:mx-auto max-[400px]:gap-0"
+        className="flex gap-0.5 rounded-full border border-line bg-surface/60 p-[3px] max-sm:order-last max-sm:w-full max-sm:justify-between"
       >
-        <NavItem icon="map" selected={!onPlayground && !onBadges && !onHandbook} onClick={() => navigate("/")}>
+        <NavItem icon="map" selected={!onPlayground && !onBadges && !onHandbook && !onInterview} onClick={() => navigate("/")}>
           Map
+        </NavItem>
+        <NavItem
+          icon="briefcase"
+          selected={onInterview}
+          onClick={() => navigate("/interview")}
+          title="Frontend interview questions, with a filter by company"
+        >
+          Interview
         </NavItem>
         <NavItem icon="flask-conical" selected={onPlayground} onClick={() => navigate("/playground")}>
           Playground
@@ -124,7 +139,7 @@ export function TopBar() {
         </NavItem>
       </nav>
 
-      <span className="flex-1 max-sm:hidden" />
+      <span className="flex-1" />
 
       <div className="flex items-center gap-2.5 max-sm:gap-1.5">
         <TsToggle />

@@ -53,6 +53,15 @@ Inside the page:
 8. **Handbook** (top bar): 37 pages of theory with code samples, by chapter and with a search box: HTML and CSS, JavaScript, HTTP, TypeScript, React in depth, Next.js in depth, tooling, Git, CI/CD, testing strategy, architecture, accessibility, performance, security and more. It is open from the start, and links to the worlds that practise each topic.
 9. **Tailwind autocomplete:** inside `className="…"` (and `clsx(…)` / `cn(…)` calls) the editor suggests Tailwind classes as you type, with colour swatches and variants after `hover:`, `md:` and so on. The list is generated from Tailwind itself (`npm run build:tailwind`) and loads the first time you type a class.
 
+### Interview track
+
+**Interview** (top bar) has 72 questions outside the course, in four levels: junior, mid and senior rounds, plus six Next.js versions. Filter them by company, level or text; the company and level are in the URL (`/interview?company=Uber`).
+
+- 66 questions follow what candidates reported from 39 companies. The sources and how strong each one is are in [docs/INTERVIEW-QUESTIONS.md](docs/INTERVIEW-QUESTIONS.md). No company has confirmed any of them; the wording and tests are ours. A question shows a company only when there is more than weak evidence for it.
+- The Next.js versions are our own and carry no company names.
+- **Follow-ups** appear one at a time when the tests pass, as in a real round. A question counts as solved after its last one.
+- Everything is open from the start. Interview questions do not count towards the course's rank, XP total or map. Solved ones do join **Practice**.
+
 ### Practice, daily challenge, badges and speed runs
 
 - **Practice** (top bar) is spaced repetition. Every solved challenge has a review date: a clean first-try solve comes back after 3 days, one solved with a hint or the solution tomorrow, and each good review lets the gap grow (3, 6, then longer; a bad one starts over). Practice offers the challenge that is **due** first, then a **new** one, then any, and tells you why. The number on the button is how many are due today. Saves from before this existed get review dates from the day each challenge was solved.

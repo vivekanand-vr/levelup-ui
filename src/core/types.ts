@@ -26,6 +26,8 @@ export interface ProgressState {
   reviews: Record<string, ReviewData>;
   /** Test runs since the challenge was last passed: how many tries a solve took. */
   runs: Record<string, number>;
+  /** Follow-up stages reached per challenge (interview track): 1 once the base task passes. */
+  stages: Record<string, number>;
 }
 
 export interface SettingsState {

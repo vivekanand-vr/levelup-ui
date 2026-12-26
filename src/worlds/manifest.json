@@ -1872,5 +1872,712 @@
         "difficulty": 4
       }
     ]
+  },
+  {
+    "id": 29,
+    "title": "Junior rounds",
+    "icon": "toggle-left",
+    "tagline": "One component in 20 to 45 minutes: forms, lists, tabs, timers and small widgets.",
+    "track": "interview",
+    "challenges": [
+      {
+        "id": "w29-01",
+        "title": "Star rating in a form",
+        "difficulty": 2,
+        "companies": [
+          "Airbnb",
+          "Amazon"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w29-02",
+        "title": "Accordion, one open or many",
+        "difficulty": 2,
+        "companies": [
+          "Amazon",
+          "LinkedIn",
+          "Walmart"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w29-03",
+        "title": "Tabs from data",
+        "difficulty": 1,
+        "companies": [
+          "Airbnb",
+          "Amazon",
+          "Razorpay"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w29-04",
+        "title": "Like button for a design system",
+        "difficulty": 2,
+        "companies": [
+          "Amazon"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w29-05",
+        "title": "To-do app, the interview version",
+        "difficulty": 2,
+        "companies": [
+          "Microsoft",
+          "Amazon",
+          "Atlassian",
+          "Intuit",
+          "ServiceNow",
+          "SaaS Labs",
+          "Arctic Wolf",
+          "FanCode"
+        ],
+        "followUps": 2
+      },
+      {
+        "id": "w29-06",
+        "title": "Countdown timer",
+        "difficulty": 2,
+        "companies": [
+          "Amazon",
+          "MakeMyTrip"
+        ]
+      },
+      {
+        "id": "w29-07",
+        "title": "Counter with a five-second lockout",
+        "difficulty": 1,
+        "companies": [
+          "ServiceNow"
+        ]
+      },
+      {
+        "id": "w29-08",
+        "title": "Live poll with animated bars",
+        "difficulty": 2,
+        "companies": [
+          "Uber",
+          "ServiceNow"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w29-09",
+        "title": "Address book form and table",
+        "difficulty": 2,
+        "companies": [
+          "Amazon",
+          "Microsoft"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w29-10",
+        "title": "Paginated address list",
+        "difficulty": 1,
+        "companies": [
+          "Amazon"
+        ]
+      },
+      {
+        "id": "w29-11",
+        "title": "Card from an image",
+        "difficulty": 1,
+        "companies": [
+          "Microsoft",
+          "Amazon"
+        ]
+      },
+      {
+        "id": "w29-12",
+        "title": "Modal to a spec",
+        "difficulty": 2,
+        "companies": [
+          "Amazon",
+          "Microsoft"
+        ]
+      },
+      {
+        "id": "w29-13",
+        "title": "Digital clock",
+        "difficulty": 1,
+        "companies": [
+          "Lyft",
+          "Amazon"
+        ]
+      },
+      {
+        "id": "w29-14",
+        "title": "Snake-pattern table generator",
+        "difficulty": 1,
+        "companies": [
+          "Google"
+        ]
+      },
+      {
+        "id": "w29-15",
+        "title": "Feed grid: static, then fetched",
+        "difficulty": 1,
+        "companies": [
+          "Atlassian"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w29-16",
+        "title": "Three panels that fetch",
+        "difficulty": 2,
+        "companies": [
+          "Amazon"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w29-17",
+        "title": "Colour swatch with a slider",
+        "difficulty": 1,
+        "companies": [
+          "Google"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w29-18",
+        "title": "Relative time label",
+        "difficulty": 2,
+        "companies": [
+          "Amazon"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w29-19",
+        "title": "Feature flag component",
+        "difficulty": 2
+      },
+      {
+        "id": "w29-20",
+        "title": "Bar chart",
+        "difficulty": 2,
+        "companies": [
+          "Atlassian"
+        ],
+        "followUps": 1
+      }
+    ]
+  },
+  {
+    "id": 30,
+    "title": "Mid rounds",
+    "icon": "layers-2",
+    "tagline": "45 to 90 minutes: autocomplete, explorers, tables, carousels, games and small apps.",
+    "libs": [
+      "react-router-dom"
+    ],
+    "track": "interview",
+    "challenges": [
+      {
+        "id": "w30-01",
+        "title": "Autocomplete / typeahead",
+        "difficulty": 3,
+        "companies": [
+          "Airbnb",
+          "Adobe",
+          "Amazon",
+          "Uber",
+          "Microsoft",
+          "Lyft",
+          "X",
+          "Intuit",
+          "Swiggy",
+          "Zeta",
+          "Mercer Mettl"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w30-02",
+        "title": "Grid lights",
+        "difficulty": 2,
+        "companies": [
+          "Uber",
+          "Rippling"
+        ]
+      },
+      {
+        "id": "w30-03",
+        "title": "Progress bars, three at a time",
+        "difficulty": 3,
+        "companies": [
+          "Uber",
+          "MakeMyTrip",
+          "CommerceIQ",
+          "Kotak"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w30-04",
+        "title": "File explorer",
+        "difficulty": 3,
+        "companies": [
+          "Atlassian",
+          "PayPal",
+          "Amazon",
+          "Microsoft",
+          "Swiggy",
+          "Kotak",
+          "MakeMyTrip"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w30-05",
+        "title": "Tic-tac-toe, N by N",
+        "difficulty": 2,
+        "companies": [
+          "Atlassian",
+          "Microsoft",
+          "Amazon",
+          "X",
+          "TrueFoundry"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w30-06",
+        "title": "Carousel with a duration per slide",
+        "difficulty": 3,
+        "companies": [
+          "Airbnb",
+          "Amazon",
+          "Microsoft",
+          "Dropbox",
+          "Razorpay"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w30-07",
+        "title": "Pagination with ellipsis",
+        "difficulty": 2,
+        "companies": [
+          "Razorpay",
+          "Microsoft",
+          "Adobe",
+          "Atlassian"
+        ]
+      },
+      {
+        "id": "w30-08",
+        "title": "OTP input",
+        "difficulty": 3
+      },
+      {
+        "id": "w30-09",
+        "title": "Infinite scroll feed",
+        "difficulty": 3,
+        "companies": [
+          "Adobe",
+          "Swiggy",
+          "LinkedIn",
+          "Amazon",
+          "Google",
+          "Headout"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w30-10",
+        "title": "Transfer list",
+        "difficulty": 2,
+        "companies": [
+          "TikTok",
+          "Microsoft"
+        ]
+      },
+      {
+        "id": "w30-11",
+        "title": "Nested comments",
+        "difficulty": 3,
+        "companies": [
+          "Adobe",
+          "Uber",
+          "Amazon",
+          "Intuit",
+          "CoinDCX"
+        ],
+        "followUps": 2
+      },
+      {
+        "id": "w30-12",
+        "title": "Nested checkboxes",
+        "difficulty": 3,
+        "companies": [
+          "Google",
+          "Deutsche Telekom"
+        ]
+      },
+      {
+        "id": "w30-13",
+        "title": "Multi-step form",
+        "difficulty": 3,
+        "companies": [
+          "Stripe",
+          "Microsoft"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w30-14",
+        "title": "Email chips with suggestions",
+        "difficulty": 3,
+        "companies": [
+          "Amazon"
+        ]
+      },
+      {
+        "id": "w30-15",
+        "title": "Data table: search and sort",
+        "difficulty": 3,
+        "companies": [
+          "Amazon"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w30-16",
+        "title": "Dropdown select, single and multi",
+        "difficulty": 3,
+        "companies": [
+          "Walmart",
+          "Jio Hotstar",
+          "Amazon",
+          "TikTok",
+          "Razorpay"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w30-17",
+        "title": "Tooltip",
+        "difficulty": 2,
+        "companies": [
+          "LinkedIn"
+        ]
+      },
+      {
+        "id": "w30-18",
+        "title": "Shopping cart with live totals",
+        "difficulty": 2,
+        "companies": [
+          "Swiggy"
+        ]
+      },
+      {
+        "id": "w30-19",
+        "title": "Deal five cards",
+        "difficulty": 2,
+        "companies": [
+          "Airbnb"
+        ]
+      },
+      {
+        "id": "w30-20",
+        "title": "Chessboard highlight",
+        "difficulty": 2,
+        "companies": [
+          "Amazon",
+          "Intuit"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w30-21",
+        "title": "Snackbar system",
+        "difficulty": 3,
+        "companies": [
+          "Amazon",
+          "Microsoft"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w30-22",
+        "title": "Overlapping circles",
+        "difficulty": 2,
+        "companies": [
+          "Uber"
+        ]
+      },
+      {
+        "id": "w30-23",
+        "title": "useFetch hook",
+        "difficulty": 3
+      },
+      {
+        "id": "w30-24",
+        "title": "Memory game",
+        "difficulty": 3,
+        "companies": [
+          "Uber",
+          "Harness"
+        ]
+      },
+      {
+        "id": "w30-25",
+        "title": "Connect Four",
+        "difficulty": 3,
+        "companies": [
+          "Uber"
+        ]
+      },
+      {
+        "id": "w30-26",
+        "title": "Search results with highlighting",
+        "difficulty": 2,
+        "companies": [
+          "Microsoft"
+        ]
+      },
+      {
+        "id": "w30-27",
+        "title": "Restaurant list with filters",
+        "difficulty": 2,
+        "companies": [
+          "Swiggy"
+        ]
+      },
+      {
+        "id": "w30-28",
+        "title": "Social feed in four levels",
+        "difficulty": 3,
+        "companies": [
+          "X",
+          "Uber"
+        ],
+        "followUps": 2
+      },
+      {
+        "id": "w30-29",
+        "title": "Job board with load more",
+        "difficulty": 2,
+        "companies": [
+          "Walmart"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w30-30",
+        "title": "Favourites app with two routes",
+        "difficulty": 3,
+        "companies": [
+          "Microsoft"
+        ]
+      },
+      {
+        "id": "w30-31",
+        "title": "Fix this React app",
+        "difficulty": 3,
+        "companies": [
+          "Amazon",
+          "Walmart",
+          "Wayfair"
+        ]
+      }
+    ]
+  },
+  {
+    "id": 31,
+    "title": "Senior rounds",
+    "icon": "briefcase",
+    "tagline": "One to two hours: boards, calendars, chat, a spreadsheet, streaming, access control.",
+    "libs": [
+      "react-router-dom"
+    ],
+    "track": "interview",
+    "challenges": [
+      {
+        "id": "w31-01",
+        "title": "Jira-style Kanban board",
+        "difficulty": 4,
+        "companies": [
+          "Uber",
+          "Adobe"
+        ],
+        "followUps": 2
+      },
+      {
+        "id": "w31-02",
+        "title": "Weekly calendar with overlaps",
+        "difficulty": 4,
+        "companies": [
+          "Microsoft",
+          "Flipkart"
+        ]
+      },
+      {
+        "id": "w31-03",
+        "title": "Form from a config",
+        "difficulty": 3,
+        "companies": [
+          "Eightfold",
+          "Postman"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w31-04",
+        "title": "Virtualised list of 10,000 rows",
+        "difficulty": 4,
+        "companies": [
+          "Headout",
+          "Amazon"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w31-05",
+        "title": "Priority-based modals",
+        "difficulty": 3,
+        "companies": [
+          "Uber"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w31-06",
+        "title": "Chat app",
+        "difficulty": 4,
+        "companies": [
+          "Flipkart",
+          "Uber",
+          "Microsoft"
+        ]
+      },
+      {
+        "id": "w31-07",
+        "title": "File tree with search",
+        "difficulty": 3,
+        "companies": [
+          "Uber"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w31-08",
+        "title": "Instagram-style stories",
+        "difficulty": 3,
+        "companies": [
+          "Microsoft"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w31-09",
+        "title": "Minesweeper",
+        "difficulty": 4,
+        "companies": [
+          "Uber",
+          "Lyft"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w31-10",
+        "title": "Mini spreadsheet",
+        "difficulty": 4,
+        "companies": [
+          "Uber"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w31-11",
+        "title": "Email inbox",
+        "difficulty": 4,
+        "companies": [
+          "Flipkart"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w31-12",
+        "title": "Checkout flow on one page",
+        "difficulty": 3,
+        "companies": [
+          "Intuit"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w31-13",
+        "title": "Streaming AI answer",
+        "difficulty": 4,
+        "companies": [
+          "Intuit"
+        ],
+        "followUps": 1
+      },
+      {
+        "id": "w31-14",
+        "title": "Role-based access control",
+        "difficulty": 3,
+        "followUps": 1
+      },
+      {
+        "id": "w31-15",
+        "title": "Rebuild React's hooks",
+        "difficulty": 4,
+        "companies": [
+          "Microsoft",
+          "Uber",
+          "Walmart"
+        ],
+        "followUps": 1
+      }
+    ]
+  },
+  {
+    "id": 32,
+    "title": "Next.js twists",
+    "icon": "server",
+    "tagline": "Six of the questions again, with Server Components, Server Actions, cookies and the URL. Inspired by the reports, not asked in this form.",
+    "track": "interview",
+    "challenges": [
+      {
+        "id": "w32-01",
+        "title": "Social feed, server first",
+        "difficulty": 3
+      },
+      {
+        "id": "w32-02",
+        "title": "Favourites, kept in a cookie",
+        "difficulty": 3
+      },
+      {
+        "id": "w32-03",
+        "title": "Restaurants, filters in the URL",
+        "difficulty": 3
+      },
+      {
+        "id": "w32-04",
+        "title": "Job board, with a cursor",
+        "difficulty": 3
+      },
+      {
+        "id": "w32-05",
+        "title": "Roles, checked on the server",
+        "difficulty": 4
+      },
+      {
+        "id": "w32-06",
+        "title": "Comments with Server Actions",
+        "difficulty": 4
+      }
+    ]
   }
 ]

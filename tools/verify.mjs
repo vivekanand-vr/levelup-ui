@@ -6,6 +6,8 @@
 //  - code may import only the libraries its world declares (`libs`), like in the browser
 // Usage: npm run verify            (all worlds)
 //        npm run verify -- 3 4     (only worlds 3 and 4)
+//        npm run verify -- 30 --shard=1/4   (the first quarter of World 30's challenges: run the four at the same time)
+//        npm run verify -- w30-07  (only that challenge)
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -115,14 +117,21 @@ function filesFor(ch, overrides, ts) {
 }
 const entryOf = (ch, ts) => (ts ? toTs(ch.entry || Object.keys(ch.files)[0]) : ch.entry || Object.keys(ch.files)[0]);
 const env = { libs, RTL, userEvent, Sucrase, doc: document, shop: RT.createShopverse(), Next };
-async function run(ch, files, ts) {
+/** The challenge's tests with its first `stages` follow-ups (like core/files.ts). */
+const testsOf = (ch, stages = Infinity) => [ch.tests, ...(ch.followUps || []).slice(0, stages).map((f) => f.tests)].join("\n");
+async function run(ch, files, ts, stages) {
   localStorage.clear(); // the browser gives every test run fresh storage too
   // a fresh fake store per run, like the browser (a new frame per test run), so one challenge cannot affect another
-  return RT.runTests({ files, entry: entryOf(ch, ts), tests: ch.tests, env: Object.assign({}, env, { shop: RT.createShopverse() }) });
+  return RT.runTests({ files, entry: entryOf(ch, ts), tests: testsOf(ch, stages), env: Object.assign({}, env, { shop: RT.createShopverse() }) });
 }
 
 // ---------------------------------------------------------------- checks
-const only = process.argv.slice(2).map(Number);
+const args = process.argv.slice(2);
+const [shard, shards] = (args.find((a) => a.startsWith("--shard=")) || "--shard=1/1").slice(8).split("/").map(Number);
+if (!(shard >= 1 && shard <= shards)) { console.error("Use --shard=1/4 to --shard=4/4"); process.exit(1); }
+const onlyChallenges = args.filter((a) => /^w\d+-/.test(a));
+const only = args.filter((a) => /^\d+$/.test(a)).map(Number).concat(onlyChallenges.map((id) => Number(id.slice(1).split("-")[0])));
+let position = 0;
 let errors = 0, warnings = 0, total = 0;
 const err = (where, msg) => { errors++; console.log(`  ✗ ${where}: ${msg}`); };
 const warn = (where, msg) => { warnings++; console.log(`  ⚠ ${where}: ${msg}`); };
@@ -178,15 +187,18 @@ for (const wd of registry) {
   }
 
   for (const ch of wd.challenges) {
-    total++;
     const where = ch.id;
     if (ids.has(ch.id)) err(where, "duplicate id");
     ids.add(ch.id);
+    if (onlyChallenges.length && !onlyChallenges.includes(ch.id)) continue;
+    if (position++ % shards !== shard - 1) continue;
+    total++;
     for (const k of ["id", "title", "difficulty", "prompt", "files", "tests", "solutions"]) if (ch[k] === undefined) err(where, `missing ${k}`);
     if (![1, 2, 3, 4].includes(ch.difficulty)) err(where, "difficulty must be 1-4");
     if (!ch.files || !ch.tests || !ch.solutions) continue;
 
-    const starter = await run(ch, filesFor(ch), false);
+    // with follow-ups, the starter must fail the base task itself
+    const starter = await run(ch, filesFor(ch), false, 0);
     if (!starter.error && starter.results.length && starter.results.every((r) => r.pass)) err(where, "the starter code already passes every test");
     if (!starter.error && !starter.results.length) err(where, "no tests registered");
 

@@ -5,7 +5,7 @@ import { CHALLENGES, TOTAL_XP } from "@/core/catalog";
 import { rankFor, xpTotal } from "@/core/progress";
 import { useToast } from "@/hooks/useToast";
 import { useAppSelector } from "@/store/hooks";
-import { selectDays, selectSolved, selectUnlockAll } from "@/store/selectors";
+import { selectDays, selectCourseSolved, selectUnlockAll } from "@/store/selectors";
 import { WORLDS } from "@/worlds";
 import { ActSection } from "./ActSection";
 import { CourseComplete } from "./CourseComplete";
@@ -27,7 +27,7 @@ const ACTS = groupIntoActs(WORLDS);
 export function MapPage() {
   const navigate = useNavigate();
   const toast = useToast();
-  const solved = useAppSelector(selectSolved);
+  const solved = useAppSelector(selectCourseSolved);
   const unlockAll = useAppSelector(selectUnlockAll);
   const days = useAppSelector(selectDays);
 

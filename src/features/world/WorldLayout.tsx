@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Navigate, Outlet, useParams } from "react-router-dom";
-import { getWorld } from "@/core/catalog";
+import { getWorld, nextWorldOf } from "@/core/catalog";
 import { isWorldUnlocked } from "@/core/progress";
 import { useAppSelector } from "@/store/hooks";
 import { selectSolved, selectUnlockAll } from "@/store/selectors";
@@ -20,7 +20,7 @@ export function WorldLayout() {
   // The world's lesson and challenges are a separate download; it starts as soon as the world opens
   const content = useLoadWorld(open && world ? world.id : null);
   const ready = content.status === "ready";
-  const nextId = world ? WORLDS[WORLDS.indexOf(world) + 1]?.id : undefined;
+  const nextId = world ? nextWorldOf(world)?.id : undefined;
   useEffect(() => {
     // once this world is here, quietly fetch the next one so "Next world" is instant
     if (ready && nextId !== undefined) prefetchWorld(nextId);

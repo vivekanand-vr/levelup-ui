@@ -4,6 +4,7 @@ import { Eyebrow } from "@/components/ui/Card";
 import { DifficultyBadge } from "@/components/ui/Difficulty";
 import { Icon } from "@/components/ui/Icon";
 import { Tile } from "@/components/ui/Tile";
+import { nextWorldOf, worldLabel } from "@/core/catalog";
 import { isWorldUnlocked, solvedIn } from "@/core/progress";
 import { useToast } from "@/hooks/useToast";
 import { cn } from "@/lib/cn";
@@ -57,7 +58,7 @@ export function WorldSidebar({ world }: { world: WorldSummary }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
 
-  const nextWorld = WORLDS[WORLDS.indexOf(world) + 1];
+  const nextWorld = nextWorldOf(world);
   const nextUnlocked = !!nextWorld && isWorldUnlocked(WORLDS, nextWorld, solved, unlockAll);
   const activeChallenge = challengeMatch?.params.challengeId;
 
@@ -78,7 +79,7 @@ export function WorldSidebar({ world }: { world: WorldSummary }) {
         <Tile icon={world.icon} size="sm" />
         <span>
           <Eyebrow>
-            World {world.id} · {solvedIn(world, solved)}/{world.challenges.length}
+            {worldLabel(world)} · {solvedIn(world, solved)}/{world.challenges.length}
           </Eyebrow>
           <b className="text-[0.92rem] leading-snug">{world.title}</b>
         </span>
@@ -89,8 +90,13 @@ export function WorldSidebar({ world }: { world: WorldSummary }) {
       </button>
 
       <div className={cn("max-[960px]:hidden", open && "max-[960px]:block")}>
+        {world.track && (
+          <Item to="/interview" status={<Icon name="briefcase" />}>
+            All interview questions
+          </Item>
+        )}
         <Item to={`/w/${world.id}/lesson`} active={!!lessonMatch} status={<Icon name="book-open" />}>
-          Lesson
+          {world.track ? "Briefing" : "Lesson"}
         </Item>
         <Separator />
         {world.challenges.map((c, i) => (
@@ -118,7 +124,7 @@ export function WorldSidebar({ world }: { world: WorldSummary }) {
             <Separator />
             {nextUnlocked ? (
               <Item to={`/w/${nextWorld.id}`} status={<Icon name="arrow-right" />}>
-                Next world
+                {world.track ? nextWorld.title : "Next world"}
               </Item>
             ) : (
               <Item onClick={() => toast("Solve more challenges here first", "lock")} status={<Icon name="lock" />}>

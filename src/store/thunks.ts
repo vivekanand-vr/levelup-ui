@@ -4,7 +4,7 @@ import { DAILY_BONUS, pickDaily } from "@/core/daily";
 import { dayStr, isWorldUnlocked, xpForSolve } from "@/core/progress";
 import { qualityOf, replayQuality, schedule } from "@/core/review";
 import { speedrunKey, withTime } from "@/core/speedrun";
-import { WORLDS, type WorldSummary } from "@/worlds";
+import { ALL_SUMMARIES, WORLDS, type WorldSummary } from "@/worlds";
 import type { AppThunk, RootState } from "./index";
 import { achievementsUnlocked, dailyCompleted, dailyPicked, speedrunRecorded } from "./gameSlice";
 import { challengeSolved, reviewRecorded } from "./progressSlice";
@@ -47,7 +47,7 @@ const snapshot = (state: RootState): Snapshot => ({
   days: state.progress.days,
   speedruns: state.game.speedruns,
   dailyDone: state.game.dailyDone,
-  worlds: WORLDS,
+  worlds: ALL_SUMMARIES,
   now: new Date(),
 });
 
@@ -65,7 +65,7 @@ export const checkAchievements =
     if (!ids.length) return ids;
     dispatch(achievementsUnlocked({ ids, at: Date.now() }));
     if (!silent) {
-      const titles = new Map(badgesFor(WORLDS).map((b) => [b.id, b.title]));
+      const titles = new Map(badgesFor(ALL_SUMMARIES).map((b) => [b.id, b.title]));
       const names = ids.map((id) => titles.get(id) ?? id);
       const message = names.length === 1 ? `Badge unlocked: ${names[0]}` : `${names.length} badges unlocked: ${names.join(", ")}`;
       const show = () => dispatch(toastShown(message, "trophy", 3500));

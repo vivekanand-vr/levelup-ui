@@ -13,7 +13,13 @@ const nodeRequire = createRequire(import.meta.url);
 const RT = nodeRequire("../../../public/sandbox/runtime.js");
 const Sucrase = nodeRequire("sucrase");
 
-const LIBS = { react: React, "react-dom": ReactDOM, "react-dom/client": ReactDOMClient, "react/jsx-runtime": JSXRuntime, "react/jsx-dev-runtime": JSXDevRuntime };
+const LIBS = {
+  react: React,
+  "react-dom": ReactDOM,
+  "react-dom/client": ReactDOMClient,
+  "react/jsx-runtime": JSXRuntime,
+  "react/jsx-dev-runtime": JSXDevRuntime,
+};
 interface Outcome {
   error: string | null;
   results: { name: string; pass: boolean; error: string | null }[];
@@ -79,5 +85,21 @@ describe("runSuite", () => {
 
   it("explains a file that cannot be loaded", async () => {
     expect((await run(`import { nothing } from "./missing";`)).error).toContain("./missing");
+  });
+});
+
+describe("DOM assertions on a missing element", () => {
+  it("fail for null, and pass with .not", async () => {
+    const { error, results } = await RT.runTests({
+      files: { "App.jsx": "export default () => null;" },
+      entry: "App.jsx",
+      tests: `
+        test("null", () => { expect(null).toBeInTheDocument(); });
+        test("undefined", () => { expect(undefined).toBeInTheDocument(); });
+        test("not", () => { expect(null).not.toBeInTheDocument(); });`,
+      env: { libs: LIBS, RTL, userEvent, Sucrase, doc: document, shop: RT.createShopverse() },
+    });
+    expect(error ?? null).toBeNull();
+    expect(results.map((r: { pass: boolean }) => r.pass)).toEqual([false, false, true]);
   });
 });
