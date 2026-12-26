@@ -61,6 +61,14 @@ describe("the exported project", () => {
     for (const version of [...Object.values(pkg.dependencies), ...Object.values(pkg.devDependencies)]) expect(version).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
+  it("turns on Cache Components only for a project that uses \"use cache\"", () => {
+    expect(out["next.config.mjs"]).not.toContain("cacheComponents");
+    const cached = project("w28-05");
+    const config = byPath(buildNextProject(cached.files, { ts: false, libs: cached.world.libs, name }), name)["next.config.mjs"];
+    expect(config).toContain("cacheComponents: true");
+    expect(config).toContain("partialPrefetching: true");
+  });
+
   it("imports the stylesheet from the root layout, and the stylesheet imports Tailwind", () => {
     expect(out["app/layout.jsx"].startsWith('import "./globals.css";\n')).toBe(true);
     expect(out["app/globals.css"]).toBe('@import "tailwindcss";\n');

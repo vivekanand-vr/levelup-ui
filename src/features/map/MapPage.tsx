@@ -56,7 +56,7 @@ export function MapPage() {
               Ship the storefront, <span className="hero-gradient block">one component at a time.</span>
             </h1>
             <p className="m-0 max-w-[540px] text-[1.02rem] text-muted">
-              From your first JSX tag to React 19 Actions: <b className="font-semibold text-fg">{CHALLENGES.length} hands-on tasks</b>{" "}
+              From your first JSX tag to a full-stack Next.js app: <b className="font-semibold text-fg">{CHALLENGES.length} hands-on tasks</b>{" "}
               across {WORLDS.length} worlds, each one verified by real tests right in your browser. No installs, no videos. Just you, an
               editor and a store that needs building.
             </p>

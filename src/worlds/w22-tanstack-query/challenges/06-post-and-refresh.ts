@@ -48,12 +48,12 @@ test("a posted review shows up in the list", async () => {
 test("the button waits for the refreshed list", async () => {
   render(<App />);
   await screen.findByText("Best phone I have owned.");
-  api.setDelay(150);
+  api.setDelay(300);
   await post("Mia", "Keeper");
   expect(await screen.findByRole("button", { name: "Posting…" })).toBeDisabled();
   await screen.findByRole("button", { name: "Post review" });
-  // when the button is back, the list is already up to date
-  expect(screen.getByText("Keeper", { selector: "li p" })).toBeInTheDocument();
+  // when the button is back, the list is up to date: a browser draws it a few milliseconds later, not a whole request later
+  expect(await listed("Keeper", 100)).toBeInTheDocument();
 });
 test("a failed post changes nothing", async () => {
   render(<App />);

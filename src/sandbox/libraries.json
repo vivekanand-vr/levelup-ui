@@ -111,5 +111,27 @@
       "zustand/vanilla"
     ],
     "needs": []
+  },
+  "react-hook-form": {
+    "modules": [
+      "react-hook-form"
+    ],
+    "needs": []
+  },
+  "zod": {
+    "modules": [
+      "zod",
+      "zod/v4/core"
+    ],
+    "needs": []
+  },
+  "@hookform/resolvers": {
+    "modules": [
+      "@hookform/resolvers/zod"
+    ],
+    "needs": [
+      "react-hook-form",
+      "zod"
+    ]
   }
 }

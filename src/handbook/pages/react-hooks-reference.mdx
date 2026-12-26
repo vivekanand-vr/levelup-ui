@@ -1,0 +1,92 @@
+All hooks of React 19, grouped by what they are for, with the mistake to look out for. Hooks run at the top level of a component or another hook, never in conditions or loops. The exception is `use`.
+
+## State
+
+| Hook | For | Watch out |
+| --- | --- | --- |
+| `useState` | A value that changes what is on screen | Setting it does not change the variable in the current render |
+| `useReducer` | Several values that change together, or complex rules | Reducers must be pure |
+| `useOptimistic` | Showing the expected result while an action runs | Only inside an action or transition |
+| `useActionState` | The result and pending state of a form action | The action's first parameter is the previous state |
+
+```jsx
+const [items, setItems] = useState(() => readDraft());   // a function: runs only once
+setItems((prev) => [...prev, item]);                     // based on the newest value
+
+const [state, formAction, pending] = useActionState(async (prev, formData) => {
+  const result = await save(formData);
+  return result.ok ? { saved: true } : { error: result.message };
+}, {});
+```
+
+## Synchronising with the outside
+
+| Hook | For | Watch out |
+| --- | --- | --- |
+| `useEffect` | Connecting to something outside React: a socket, a timer, a widget | Not for computing values or reacting to clicks |
+| `useLayoutEffect` | Measuring before the browser paints | Blocks painting |
+| `useInsertionEffect` | CSS-in-JS libraries | You do not need it |
+| `useEffectEvent` | Reading the newest props in an effect without reconnecting | Call it only from effects |
+| `useSyncExternalStore` | Reading a store that is not React state | `getSnapshot` must return the same value while nothing changed |
+
+```jsx
+const onMessage = useEffectEvent((msg) => {
+  if (!muted) notify(msg);          // always the current "muted"
+});
+useEffect(() => {
+  const socket = connect(roomId);
+  socket.on("message", onMessage);
+  return () => socket.close();
+}, [roomId]);                       // "muted" changes do not reconnect
+```
+
+**You might not need an effect:**
+
+| Instead of an effect that… | Do this |
+| --- | --- |
+| computes something from props or state | Compute it while rendering |
+| reacts to a click | Put the code in the click handler |
+| resets state when a prop changes | Give the component a `key` |
+| tells the parent about a change | Call the parent's callback in the same handler |
+| loads data | Server Component, TanStack Query or RTK Query |
+
+## References
+
+| Hook | For | Watch out |
+| --- | --- | --- |
+| `useRef` | A DOM node, or a value that must not cause a render | Do not read or write `ref.current` while rendering |
+| `useImperativeHandle` | Giving a parent a few methods instead of the node | Rare; props are usually better |
+| `useId` | Matching ids for labels, safe for server rendering | Not for list keys |
+
+## Performance
+
+| Hook | For | Watch out |
+| --- | --- | --- |
+| `useMemo` | Remembering an expensive result, or the same object for a memoised child | Useless if a dependency changes every time |
+| `useCallback` | The same for a function | Only helps together with `memo` or a dependency list |
+| `useTransition` | Marking an update as not urgent, with a pending flag | Not for the text of an input |
+| `useDeferredValue` | A copy of a value that may lag behind | Memoise the slow component |
+
+With the [React Compiler](#/handbook/react-rendering) you write far fewer `useMemo` and `useCallback`.
+
+## Reading
+
+| Hook | For | Watch out |
+| --- | --- | --- |
+| `useContext` | A value from a provider above | Every consumer renders when the value changes |
+| `use` | A promise or a context. May be called in a condition | Do not create the promise in the same render |
+| `useFormStatus` (from `react-dom`) | Whether the form **around** this component is being sent | Must be in a child of the form |
+| `useDebugValue` | A label for a custom hook in DevTools | |
+
+```jsx
+function Reviews({ reviewsPromise }) {
+  const reviews = use(reviewsPromise);     // waits; the nearest <Suspense> shows its fallback
+  return reviews.map((r) => <p key={r.id}>{r.text}</p>);
+}
+```
+
+## Not hooks, but nearby
+
+- `<Activity mode="hidden">` keeps the state and DOM of hidden UI, such as an inactive tab, and stops its effects.
+- `memo`, `lazy`, `startTransition`, `createContext`, `createPortal` and `flushSync`.
+- React 19 no longer needs `forwardRef` (pass `ref` as a prop), and `<Context>` works as the provider.

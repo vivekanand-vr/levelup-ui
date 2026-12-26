@@ -1,0 +1,75 @@
+"Design an autocomplete." "Design a news feed." You get this kind of question in interviews, and for real at the start of every larger feature. There is no single right answer; people want to see how you get to one.
+
+## A path through the question
+
+1. **Requirements** (a few minutes). Who uses it? What must it do, and what not? How many items, which devices, which languages? Must it work offline, or be found by search engines?
+2. **The big picture.** Pages, main components, where the data comes from. Draw boxes.
+3. **Data and state.** What does an item look like? What is server data, what is UI state, what belongs in the URL?
+4. **The API.** Requests, pagination, errors. Between components: props and events.
+5. **Go deep** into the two or three hard parts.
+6. **Quality**: performance, accessibility, errors, security, translation, measuring.
+7. **Trade-offs.** What did you decide against, and when would you change your mind?
+
+Say your assumptions aloud. "I assume fewer than 10,000 products, so filtering in the browser is fine" is better than silence.
+
+## Example: autocomplete
+
+**Requirements**: suggestions while typing, works with the keyboard, on phones, with slow connections.
+
+```text
+SearchBox
+ ├─ input            role="combobox", aria-expanded, aria-controls, aria-activedescendant
+ └─ SuggestionList   role="listbox"
+     └─ Suggestion   role="option", aria-selected
+```
+
+```http
+GET /api/suggest?q=head&limit=8
+```
+
+```ts
+type Suggestion = { id: string; label: string; kind: "product" | "category" };
+```
+
+| Problem | Decision |
+| --- | --- |
+| Too many requests | Wait 200 ms after the last key; at least 2 letters |
+| Answers in the wrong order | Cancel the old request |
+| The same query again | Cache by query; `Cache-Control` for popular ones |
+| Feels slow | Keep the old suggestions while new ones load |
+| Keyboard | Arrow keys, Enter, Escape, Home and End |
+| Nothing found, error | Say so. Searching with Enter still works |
+| Marking the matching letters | Split the string and render `<mark>`; never insert HTML |
+
+**Going further**: recent searches from `localStorage`, results for the most frequent first letters sent with the page.
+
+## Example: an endless feed
+
+| Problem | Decision |
+| --- | --- |
+| Loading more | Cursor pagination. With page numbers, new posts would cause duplicates |
+| Thousands of nodes | Draw only the visible rows (virtualisation), or `content-visibility: auto` |
+| Jumping | Fixed aspect ratios for images |
+| New posts | Poll or server-sent events; show "5 new posts" instead of moving the page |
+| Liking | Optimistic update, undone when it fails |
+| Going back | Keep pages and scroll position in the cache |
+| Footer and keyboard | Offer a "Load more" button as well |
+| First view | The first page of the feed is rendered on the server |
+
+## Topics to have ready
+
+- **Rendering**: [strategies](#/handbook/rendering-strategies), what runs where.
+- **Data**: [HTTP](#/handbook/http-and-apis), caching, optimistic updates, real-time.
+- **State**: [which kind lives where](#/handbook/state-management).
+- **Speed**: [Core Web Vitals](#/handbook/performance), code splitting, images.
+- **Safety**: [XSS, CSRF, sessions](#/handbook/security).
+- **People**: [accessibility](#/handbook/accessibility), [languages](#/handbook/internationalization).
+- **Running it**: [releases](#/handbook/ci-cd), [monitoring](#/handbook/monitoring).
+
+## For a real feature
+
+Write the same points on one or two pages and let the team comment **before** you build: the problem, goals and non-goals, the proposal, alternatives, risks, rollout, and how you will know that it works. An hour of discussion is cheaper than a week of rebuilding.
+
+## Exercises
+
+Plan each one in 30 minutes, then compare it with a real product: a chat, a photo gallery, a spreadsheet, a video player, a checkout, a calendar, a dashboard with live numbers, an editor for several people.

@@ -132,5 +132,33 @@ window.RQ_LIB_MANIFEST = {
       "zustand/vanilla"
     ],
     "needs": []
+  },
+  "react-hook-form": {
+    "file": "react-hook-form.17ad119ac0.js",
+    "version": "7.94.0",
+    "modules": [
+      "react-hook-form"
+    ],
+    "needs": []
+  },
+  "zod": {
+    "file": "zod.0422eee0e0.js",
+    "version": "4.6.7",
+    "modules": [
+      "zod",
+      "zod/v4/core"
+    ],
+    "needs": []
+  },
+  "@hookform/resolvers": {
+    "file": "hookform-resolvers.feb8e33975.js",
+    "version": "7.0.29",
+    "modules": [
+      "@hookform/resolvers/zod"
+    ],
+    "needs": [
+      "react-hook-form",
+      "zod"
+    ]
   }
 };

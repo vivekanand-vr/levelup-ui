@@ -1,0 +1,82 @@
+Tailwind's classes are CSS properties with short names. When a layout does not do what you expect, the reason is always in the rules below.
+
+## Which rule wins: the cascade
+
+When two rules set the same property, the browser compares, in this order:
+
+1. **Importance**: `!important` beats normal rules.
+2. **Layer**: a later `@layer` beats an earlier one, and rules outside any layer beat them all.
+3. **Specificity**: ids, then classes, then elements. `.card .title` (two classes) beats `.title` (one).
+4. **Order**: the later rule wins.
+
+Some properties, such as `color` and `font`, are **inherited** from the parent. Others, such as `margin` and `border`, are not.
+
+<Tip>
+
+This is why `class="p-2 p-4"` in Tailwind does not mean "the last one wins": the order in the **stylesheet** counts, not in the attribute. `tailwind-merge` removes the conflicts (World 16).
+
+</Tip>
+
+## The box model
+
+Each element is content, plus `padding`, plus `border`, plus `margin` outside. With `box-sizing: border-box` (Tailwind sets it everywhere) `width` includes padding and border.
+
+Vertical margins of neighbouring blocks **collapse** into one. They do not in flex and grid containers, where you should use `gap` instead of margins.
+
+## Flexbox: one direction
+
+```css
+.toolbar {
+  display: flex;
+  align-items: center;             /* across the direction */
+  justify-content: space-between;  /* along the direction */
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.toolbar .search { flex: 1; min-width: 0; }  /* takes the rest of the space */
+```
+
+`flex: 1` is short for "grow, shrink, start at 0". `min-width: 0` fixes the classic bug where long text pushes a flex child out of its container: by default an item does not shrink below its content.
+
+## Grid: rows and columns
+
+```css
+.products {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+  gap: 1.5rem;
+}
+.page {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+}
+```
+
+The first rule is a responsive product grid without any media query: as many columns of at least 16rem as fit. Use **grid** when the container decides the structure and **flexbox** when the content does.
+
+## Position
+
+| Value | Placed relative to | Typical use |
+| --- | --- | --- |
+| `static` | The normal flow | Everything |
+| `relative` | Its own normal place | Anchor for an absolute child |
+| `absolute` | The nearest ancestor that is not `static` | Badges, dropdowns |
+| `fixed` | The window | Dialog backdrops |
+| `sticky` | Flows, then sticks at `top: 0` | Table headers, sidebars |
+
+`sticky` does nothing when an ancestor has `overflow: hidden` or `auto`, or when its parent is not taller than it is.
+
+## Why z-index: 9999 does not work
+
+`z-index` compares elements only within the same **stacking context**. An element with, for example, `position` and a `z-index`, an `opacity` below 1, a `transform` or `isolation: isolate` starts a new one, and its children can never get above that element's own level. So a dropdown in a card with `transform` stays under the next card, whatever its number. Render it at the end of the page instead (a **portal**), or use `<dialog>` or `popover`, which the browser puts in the *top layer* above everything.
+
+## Units
+
+| Unit | Relative to | Use for |
+| --- | --- | --- |
+| `rem` | The user's font size | Text, spacing. Respects a larger font setting |
+| `em` | This element's font size | Icons and padding that scale with text |
+| `%`, `fr` | The container | Layout |
+| `ch` | The width of a "0" | Line length: `max-width: 65ch` |
+| `dvh`, `svh` | The window, without the phone's toolbars | Full-height screens, instead of `100vh` |
+| `px` | Fixed | Borders and shadows |

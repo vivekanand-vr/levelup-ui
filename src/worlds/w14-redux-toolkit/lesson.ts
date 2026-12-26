@@ -64,6 +64,8 @@ In React, <code>&lt;Provider&gt;</code> makes the store available, <code>useSele
 <div data-example="typed"></div>
 <code>useAppDispatch</code> matters for thunks: the plain <code>Dispatch</code> type only accepts plain actions.</div>
 
+<div class="info"><b>Going further.</b> World 27 (optional) covers the rest of the toolkit: <code>prepare</code> callbacks, matchers such as <code>isPending</code>, listener middleware for side effects, thunk <code>condition</code>s, code-split reducers, and more of RTK Query. The <a href="#/handbook/redux-architecture">Handbook</a> covers how to organise a large Redux app.</div>
+
 <h2>8. Testing a store</h2>
 <p>Slices are plain functions, so reducers and selectors can be tested without React. For components, give each test its own store, started from exactly the state it needs:</p>
 <div data-example="testing"></div>

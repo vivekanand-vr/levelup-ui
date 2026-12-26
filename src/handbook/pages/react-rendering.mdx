@@ -1,0 +1,98 @@
+"Rendering" in React means *calling your component*. It does not mean changing the page. Knowing the difference explains most performance questions and strange behaviour.
+
+## Three steps
+
+1. **Trigger**: the first render, or a state update.
+2. **Render**: React calls the component and the components inside it, and compares the new elements with the previous ones. No change on screen yet.
+3. **Commit**: React applies the differences to the DOM, sets refs, lets the browser paint, and runs the effects.
+
+Rendering must be **pure**: same props and state, same result, no side effects. React may render more than once, throw a render away or pause it. In development, Strict Mode calls components twice, and runs each new effect one extra time, to expose code that is not pure.
+
+## When does a component render?
+
+- Its state changed.
+- Its **parent rendered**, even if its props are the same.
+- A context it reads changed.
+
+A change of props is not on the list: props change because the parent rendered.
+
+```jsx
+function Page() {
+  const [open, setOpen] = useState(false);     // every toggle renders ProductList too
+  return (
+    <>
+      <button onClick={() => setOpen(!open)}>Menu</button>
+      <ProductList />
+    </>
+  );
+}
+```
+
+Before you reach for `memo`, move the state down (a `Menu` component that owns `open`), or pass the slow part as `children`. Both are free.
+
+## Comparing: type, position, key
+
+React compares element by element, at the same position:
+
+- **Same type**: keep the DOM node and the state, update the attributes.
+- **Another type** (`<div>` became `<section>`, `A` became `B`): remove everything and start again, state included.
+- **Lists**: the `key` says which item is which.
+
+```jsx
+<Chat key={contactId} contact={contact} />     // another contact: a new Chat, with empty state
+```
+
+With the index as a key, deleting the first item makes React think that the *last* one is gone, so input text ends up in the wrong row. Never create a component **inside** another: it is a new type on each render, and its state is lost each time.
+
+## State is a snapshot
+
+```jsx
+function add() {
+  setCount(count + 1);
+  setCount(count + 1);          // both use the same "count": adds 1
+  setCount((c) => c + 1);       // uses the newest value
+  console.log(count);           // still the old value
+}
+```
+
+All updates in one event, also after an `await`, are **batched** into one render. `flushSync` forces one at once; you need it rarely, for example to scroll to a row you just added.
+
+## Urgent and not urgent
+
+React can interrupt a render. Typing should always be handled first, while a big list may follow later:
+
+```jsx
+const [isPending, startTransition] = useTransition();
+function onChange(e) {
+  setQuery(e.target.value);                         // urgent
+  startTransition(() => setFilter(e.target.value)); // may be interrupted by the next key
+}
+```
+
+## The React Compiler
+
+The compiler works during the build. It rewrites components so that values, functions and elements are reused while their inputs are the same. That does the job of `useMemo`, `useCallback` and `memo`, usually more precisely than by hand.
+
+```js next.config.mjs
+// after: npm install -D babel-plugin-react-compiler
+export default { reactCompiler: true };
+```
+
+- It relies on the rules of React: pure rendering, no changing of props or state. `eslint-plugin-react-hooks` reports code that breaks them, and the compiler skips those components.
+- It does not make slow code fast. It avoids repeating it.
+- `"use no memo"` at the top of a component switches it off there, while you look for a bug.
+
+## Hydration
+
+With server rendering, the HTML arrives first. React then renders in the browser and attaches itself to the existing nodes: **hydration**. The first browser render must give **the same** result as the server. These break it:
+
+- `Date.now()`, `Math.random()`, or dates formatted in the user's time zone
+- `typeof window !== "undefined"` in the JSX
+- `localStorage` while rendering
+- Invalid nesting such as `<div>` inside `<p>`
+
+Render the neutral version first and add the browser-only part in an effect. For one unavoidable difference, such as a time, `suppressHydrationWarning` on that element is fine.
+
+## Measure first
+
+React DevTools → **Profiler** → record → do the slow thing. It shows which components rendered, how long each took and why. A component that renders 50 times in 0.1 ms each is not your problem. Then see [Web performance](#/handbook/performance).

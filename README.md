@@ -1,8 +1,8 @@
-# LevelUp UI: learn React and Tailwind CSS by playing
+# LevelUp UI: learn frontend engineering by playing
 
-A React course and game, built as a **React 19 + Vite + TypeScript + Tailwind CSS v4** app with **Redux Toolkit** for its own state.
+A frontend engineering course and game: React, Tailwind CSS, Redux Toolkit, Next.js, forms, testing, and a handbook for the rest of the job. It is built as a **React 19 + Vite + TypeScript + Tailwind CSS v4** app with **Redux Toolkit** for its own state.
 You're building the front-end of **ShopVerse**, an online store.
-Every world teaches a group of React concepts with a short interactive lesson, then gives you real UI tasks. Each task is checked by automated tests that click, type and read the page like a real user.
+Every world teaches a group of concepts with a short interactive lesson, then gives you real UI tasks. Each task is checked by automated tests that click, type and read the page like a real user.
 Earn XP, climb ranks, unlock worlds, and after every solve compare your code with **2–3 different solutions**.
 
 Everything works in **JavaScript or TypeScript**: flip the **TS** switch in the top bar.
@@ -50,7 +50,8 @@ Inside the page:
 5. **After every solve, read all the solutions.** Each one shows a different technique: `&&` vs ternary, state vs reducer, effect vs event handler.
 6. **Console** (below the editor) shows `console.log` output and React's warnings from your app.
 7. **Playground:** free coding with several files. **Store API:** the fake ShopVerse back-end you can `import` from `"shopverse"`.
-8. **Tailwind autocomplete:** inside `className="…"` (and `clsx(…)` / `cn(…)` calls) the editor suggests Tailwind classes as you type, with colour swatches and variants after `hover:`, `md:` and so on. The list is generated from Tailwind itself (`npm run build:tailwind`) and loads the first time you type a class.
+8. **Handbook** (top bar): 37 pages of theory with code samples, by chapter and with a search box: HTML and CSS, JavaScript, HTTP, TypeScript, React in depth, Next.js in depth, tooling, Git, CI/CD, testing strategy, architecture, accessibility, performance, security and more. It is open from the start, and links to the worlds that practise each topic.
+9. **Tailwind autocomplete:** inside `className="…"` (and `clsx(…)` / `cn(…)` calls) the editor suggests Tailwind classes as you type, with colour swatches and variants after `hover:`, `md:` and so on. The list is generated from Tailwind itself (`npm run build:tailwind`) and loads the first time you type a class.
 
 ### Practice, daily challenge, badges and speed runs
 
@@ -101,21 +102,26 @@ The check is deliberately relaxed (`strict` is off, as in the exported Next.js p
 | 10 | Rendering & Performance | re-renders, `key` resets, `memo`, `useMemo`, `useCallback`, moving state down |
 | 11 | Advanced Patterns | compound components, render props, portals, error boundaries, `Suspense` + `lazy` |
 | 12 | Modern React 19 | `useTransition`, `useDeferredValue`, `use`, Actions, `useActionState`, `useFormStatus`, `useOptimistic` |
+| 24 | React: Deeper APIs (optional) | `useId`, `useSyncExternalStore`, `useEffectEvent`, `Activity`, `flushSync`, view transitions |
 | 13 | Boss Projects | multi-file mini apps: catalogue, cart, data table, modal, checkout wizard, login, infinite list |
 | 21 | React Router (optional) | `createMemoryRouter`, `Link` / `NavLink`, nested routes with `Outlet`, params, search params, `useNavigate`, loaders, actions and `<Form>` |
 | 22 | TanStack Query (optional) | `useQuery`, query keys, caching and `staleTime`, `enabled`, paging, `useInfiniteQuery`, `useMutation`, invalidation, optimistic updates |
 | 23 | Zustand (optional) | `create`, selectors and `useShallow`, actions with `set` / `get`, async actions, `persist`, using a store outside React, slices |
+| 25 | Testing React (optional) | writing tests: Vitest, Testing Library queries, `userEvent`, mock functions, async UI, hooks, regression tests; your tests are checked against broken components |
+| 26 | React Hook Form & Zod (optional) | `useForm`, schemas, `zodResolver`, `useFieldArray`, server errors, discriminated unions |
 | 14 | Redux Toolkit | `configureStore`, `createSlice`, `Provider`, `useSelector` / `useDispatch`, selectors and `createSelector`, `createAsyncThunk`, `createEntityAdapter`, Redux vs Context |
 | 15 | RTK Query | `createApi`, query hooks and status flags, caching, `skip`, mutations, `providesTags` / `invalidatesTags`, optimistic updates, polling |
+| 27 | Advanced Redux Toolkit (optional) | `prepare`, matchers, listener middleware, `condition` and `abort`, `combineSlices` with lazy injection, `injectEndpoints`, `selectFromResult`, infinite queries |
 | 16 | shadcn/ui | copy-in components, `cn()` with `tailwind-merge`, variants with `cva`, `asChild`, Radix `Dialog` and `Select`, theming with CSS variables, accessible forms |
 | 17 | Next.js: Routing & Layouts | `app/` routes, `page` / `layout`, nested layouts, route groups, `[id]`, `Link`, `useRouter`, `usePathname`, `loading` / `error` / `not-found`, metadata |
 | 18 | Next.js: Data & Server Components | async Server Components, `"use client"` islands, props across the boundary, `Suspense` streaming, `Promise.all`, `generateStaticParams`, `generateMetadata` |
 | 19 | Next.js: Server Actions | `"use server"`, `<form action>`, `useFormStatus`, `useActionState`, validation, `revalidatePath`, `redirect`, `bind`, `useOptimistic` |
+| 28 | Next.js: Full Stack (optional) | route handlers, request validation, cookies, `proxy.js` and sessions, `"use cache"` with tags, parallel and intercepting routes |
 | 20 | Capstone: The ShopVerse Storefront | seven tickets that build one project: Next.js routes and Server Components, shadcn/ui, a Redux cart, a Server Action checkout; the finished project downloads as a real Next.js app |
 
-Worlds 21–23 are **optional** side paths (they sit between World 13 and Redux Toolkit on the map): they open with World 13's progress and never block the next required world. Clear every required world for the "Course complete" screen.
+Worlds 21–28 are **optional** side paths, listed above where they sit on the map: each opens together with the next required world and never blocks it. They do count towards the total XP that ranks are measured against. Clear every required world for the "Course complete" screen.
 
-Worlds 17–19 run in a Next.js simulator inside the sandbox (no server, works offline); see [docs/NEXTJS-SIMULATOR.md](docs/NEXTJS-SIMULATOR.md) for what is simulated.
+Worlds 17–20 and 28 run in a Next.js simulator inside the sandbox (no server, works offline); see [docs/NEXTJS-SIMULATOR.md](docs/NEXTJS-SIMULATOR.md) for what is simulated.
 
 ### Export a Next.js challenge as a real project
 
@@ -146,7 +152,8 @@ It needs Node.js 20.9 or newer. The zip is built in the browser, so it works off
 | 17–18 | World 12 |
 | 19–21 | World 13, then redo every challenge you needed a hint for |
 | Then | Worlds 14–16: Redux Toolkit, RTK Query and shadcn/ui |
-| Then | Worlds 17–19: Next.js, in order |
+| Then | Worlds 17–19: Next.js, in order, then the capstone (World 20) |
+| On the side | Worlds 25 and 26 (testing, forms) as soon as they open; a Handbook page whenever a topic is new to you |
 | Every day | 10 minutes of **Practice** before starting something new |
 
 ---
@@ -200,6 +207,7 @@ src/
     world/                    sidebar, lesson/, challenge/ (run tests, hints, solutions)
     workspace/                editor + preview + tests/console panel, shared by challenges and the Playground
     playground/               free-coding page
+    handbook/                 contents with search, article page, code blocks
     layout/                   top bar, rank meter, streak, theme and TS toggles, toasts
     api-docs/                 the Store API drawer
   components/ui/            small reusable parts: Button, Card, Icon, Switch, Spinner, ...
@@ -210,6 +218,7 @@ src/
   hooks/, lib/              shared hooks and helpers
   styles/                   Tailwind entry, design tokens (theme.css), base and lesson-prose styles
   worlds/                   the course content, one folder per world (see below)
+  handbook/                 the theory pages: index.ts lists them, pages/<slug>.mdx holds them
   test/                     every unit and UI test of the app, in the same folders as the code it tests
 tools/
   verify.mjs                tests every challenge in Node + jsdom
@@ -234,7 +243,7 @@ src/worlds/w04-state/
     …
 ```
 
-`src/worlds/index.ts` lists the worlds. To add one, create the folder and add one import there.
+To add a world, create the folder and register it as described in [docs/AUTHORING.md](docs/AUTHORING.md).
 
 ### How the app works
 
@@ -250,38 +259,16 @@ src/worlds/w04-state/
 
 ## 6. Limits
 
-- **Only the bundled libraries can be imported inside the preview:** `react`, `react-dom`, `react-dom/client` and `shopverse`. There's no npm inside the page.
-- **No server features.** Server Components and Server Actions are explained in World 12 but can't run here.
+- **Only the bundled libraries can be imported inside the preview:** React, `shopverse` and the libraries a world declares (Redux Toolkit, React Router, TanStack Query, Zustand, React Hook Form, Zod, Radix and others; the list is `src/sandbox/libraries.json`). There's no npm inside the page.
+- **Next.js is simulated.** The Next.js worlds follow the behaviour of Next.js 16 for what they teach, but there is no real server, build or network. [docs/NEXTJS-SIMULATOR.md](docs/NEXTJS-SIMULATOR.md) lists the differences; the Export button gives you the real thing.
 - **Type checking is relaxed and partly untyped.** TS mode type-checks with the real compiler, but without `strict`, and the optional libraries (Redux Toolkit, Radix, …) and `next/*` are `any`. Types for `shopverse` are checked against the runtime by a test.
 - **Endless loops freeze the tab.** A truly endless loop, such as `while (true)`, can freeze the page. Reload it; your code is saved.
 
 ---
 
-## 7. Future enhancements
+## 7. Ideas for later
 
-### Phase 2: let each world bring its own libraries
-Today the sandbox can import only `react`, `react-dom` and `shopverse`.
-- Extend `tools/build-sandbox-vendor.mjs` and the module system in `public/sandbox/runtime.js` so each world declares the libraries learners may import.
-- Bundle every library against the one shared React copy (the vendor build already does this for Testing Library).
-- Load a world's libraries only when that world opens, to keep the first load small.
-- Teach `tools/verify.mjs` the same libraries.
-
-### Phase 3: new worlds
-
-| # | World | What learners build | Needs |
-|---|---|---|---|
-| 14 | **Redux Toolkit** | `configureStore`, `createSlice`, `useSelector` / `useDispatch`, selectors, `createAsyncThunk`, `createEntityAdapter`. Boss: move the Context cart from World 8 to Redux | `@reduxjs/toolkit`, `react-redux` |
-| 15 | **RTK Query** | `createApi`, cached fetching, tags and refetching after changes, optimistic updates, all against the fake `shopverse` store | included in `@reduxjs/toolkit` |
-| 16 | **shadcn/ui** | shadcn is copy-paste code, not a package. Teach `cn()`, `cva` variants, Radix primitives, theming with CSS variables, Button / Card / Dialog / Form, accessibility | `class-variance-authority`, `clsx`, `tailwind-merge`, Radix, `lucide-react`, and a ready-made `components/ui/*` folder in the starter files |
-| 17–19 | **Next.js** (three worlds: routing, data and Server Components, Server Actions) | App Router (`page`, `layout`, `loading`, `error`, `not-found`), dynamic `[id]` routes, `Link` / `useRouter`, server vs client components, `"use server"` forms, metadata | A **Next.js simulator**, because Next.js cannot run in the browser frame: virtual `app/` files mapped to routes, nested layouts, server functions faked as async calls. Plus "export as a real Next.js project" (a zip to run with npm) so learners also see the real thing |
-| 20 | **Capstone** | ShopVerse in Next.js with shadcn and RTK | everything above |
-
-React Router, TanStack Query and Zustand fit between worlds 13 and 14.
-
-**Risks:**
-1. *Next.js realism.* The simulator teaches the ideas but will not match Next.js exactly. WebContainers (a full Node.js in the browser) would be closer but need an internet connection and special hosting headers.
-2. *File size.* Radix and RTK make the download bigger, hence loading libraries per world (Phase 2).
-
-### Other ideas
+- More optional worlds: React Hook Form's multi-step forms, animation with Motion, tables and virtual lists, GraphQL.
+- `vi.mock` in World 25's test runner (today tests pass fakes as props).
 - Convert the remaining lessons to MDX (`node tools/lesson-to-mdx.mjs <world id>`).
 - An installable app (PWA), and a single-file build that works from `file://`.

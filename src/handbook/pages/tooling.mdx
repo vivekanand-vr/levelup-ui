@@ -1,0 +1,102 @@
+Between your source files and the user's browser are a package manager, a bundler, a type checker and a linter. You rarely configure them from zero, but you have to know what each one does when something breaks.
+
+## Starting a project
+
+```bash
+npm create vite@latest my-app -- --template react-ts   # a single-page app
+npx create-next-app@latest my-shop                      # Next.js
+```
+
+Pick **Vite** for a tool behind a login, or to learn. Pick **Next.js** when pages must be found by search engines, or need a server. Create React App is no longer maintained; move old projects to Vite.
+
+## npm and package.json
+
+```json package.json
+{
+  "name": "shopverse",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "lint": "eslint ."
+  },
+  "dependencies": { "react": "^19.3.1" },
+  "devDependencies": { "vite": "^8.4.2" }
+}
+```
+
+| Version range | Accepts |
+| --- | --- |
+| `19.3.1` | Exactly this |
+| `^19.3.1` | 19.x from 19.3.1: new features, no breaking changes |
+| `~19.3.1` | 19.3.x: fixes only |
+
+Versions are `major.minor.patch`. Breaking changes should only come with a new major version, but that is a promise people make, not a guarantee.
+
+- The **lockfile** (`package-lock.json`) records the exact versions of everything. Always commit it.
+- `npm ci` installs exactly the lockfile: use it in CI. `npm install` may change it.
+- `dependencies` are needed by the running app, `devDependencies` only for building and testing. For a bundled frontend the difference is mostly documentation; for a Node.js server it matters.
+- `npx tool` runs a package without installing it. `npm why react` shows who needs it. `npm outdated` lists old ones.
+- **pnpm**, **Yarn** and **Bun** do the same job. pnpm saves disk space and is strict about packages you did not list. Use one per project.
+
+Before you add a package: could a few lines do it? Is it maintained? How large is it? Does it have types?
+
+## What a bundler does
+
+1. Follows every `import` from the entry file.
+2. Turns TypeScript and JSX into JavaScript.
+3. Removes exports nobody uses (**tree shaking**). It needs ES modules, so import by name.
+4. Splits the code: every `import()` becomes its own file.
+5. Makes it small, and puts a hash of the content in each file name, for caching.
+
+In development, **Vite** serves your files as modules, so starting takes no time, and **hot module replacement** swaps a changed component without losing its state. Next.js uses **Turbopack**. **webpack** is behind many existing projects.
+
+```ts vite.config.ts
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  server: { proxy: { "/api": "http://localhost:4000" } },   // no CORS trouble while developing
+});
+```
+
+**Source maps** connect the small file back to your source, so that errors show the real line. For production, upload them to your error tracker instead of publishing them.
+
+## ESLint and Prettier
+
+**Prettier** decides how code looks. **ESLint** finds mistakes. Let each do its own job.
+
+```js eslint.config.js
+import js from "@eslint/js";
+import { defineConfig } from "eslint/config";
+import reactHooks from "eslint-plugin-react-hooks";
+import jsxA11y from "eslint-plugin-jsx-a11y";
+import tseslint from "typescript-eslint";
+
+export default defineConfig([
+  { ignores: ["dist"] },
+  js.configs.recommended,
+  tseslint.configs.recommended,
+  reactHooks.configs.flat.recommended,
+  jsxA11y.flatConfigs.recommended,
+]);
+```
+
+The two most useful React rules are `rules-of-hooks` and `exhaustive-deps`. If you want to switch the second one off for a line, the effect usually has the wrong design. **Biome** and **Oxlint** are much faster tools that cover a large part of the same work.
+
+Run formatting on save, and checks on staged files before a commit with Husky and lint-staged:
+
+```json package.json
+{
+  "scripts": { "prepare": "husky" },
+  "lint-staged": { "*.{ts,tsx}": ["eslint --fix", "prettier --write"], "*.{css,md,json}": "prettier --write" }
+}
+```
+
+## When it does not work
+
+- *Works for them, not for me*: compare Node versions (`.nvmrc`, `engines`), then delete `node_modules` and run `npm ci`.
+- *Invalid hook call*: there may be two copies of React. `npm ls react`.
+- *Cannot find module*: check upper and lower case. Windows and macOS usually ignore it, the Linux server does not.
+- *Peer dependency conflict*: read which package wants which version. `--legacy-peer-deps` hides the problem.

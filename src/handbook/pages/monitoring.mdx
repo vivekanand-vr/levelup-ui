@@ -1,0 +1,75 @@
+Your tests passed and the release went well. Do you know whether it works for the visitor with an old phone in Lisbon? Monitoring tells you before they do, if they tell you at all.
+
+## Errors
+
+```ts instrumentation-client.ts
+import * as Sentry from "@sentry/nextjs";
+
+Sentry.init({
+  dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
+  release: process.env.NEXT_PUBLIC_COMMIT_SHA,
+  tracesSampleRate: 0.1,
+  beforeSend(event) {
+    delete event.request?.cookies;
+    return event;
+  },
+});
+```
+
+An error service groups the same errors, counts affected users, and shows the browser and the steps before. It needs your **source maps** (upload them during the build) and the **release**, so that you see which version brought the problem.
+
+Where errors come from in a React app:
+
+| Place | How to catch it |
+| --- | --- |
+| While rendering | Error boundary (`error.js` in Next.js); report it in `componentDidCatch`, or with `onCaughtError` and `onUncaughtError` of `createRoot` |
+| Event handlers, timers | `window.onerror`; the service listens to it |
+| Promises without `catch` | `unhandledrejection`; the same |
+| Handled errors | Report them yourself in the `catch`, when they matter |
+| Next.js server | `onRequestError` in `instrumentation.js`. The browser sees only a `digest`; search for it in the server's log |
+
+An error boundary shows a useful screen: what happened, "Try again", and a way out. Put one around each independent part, so that a broken chart does not take the page with it.
+
+## Speed of real visits
+
+Collect Core Web Vitals from real visitors ([Performance](#/handbook/performance)). Look at the 75th percentile, split by page, country and device. The average hides the people who suffer.
+
+## Logs on the server
+
+```js
+log.info({ event: "order_placed", orderId, userId, durationMs }, "order placed");
+```
+
+Structured (JSON), with a request id that follows the request through all services. Never passwords, tokens or card numbers. **OpenTelemetry** is the standard for tracing a request from the browser to the database.
+
+## Alerts
+
+An alert must be **urgent and something you can act on**; otherwise people learn to ignore it. Alert on what users feel, such as "2% of checkouts have failed for 5 minutes", and not on "CPU at 80%". Write down for each what to do first.
+
+## Analytics
+
+Start with the question ("where do people leave the checkout?"), then choose the events:
+
+```js
+track("checkout_step_completed", { step: "address", itemCount: 3 });
+```
+
+- Name events in one way (`object_action`), keep a list with their meaning, and put `track` in one module so that the provider can change.
+- No personal data in event fields or URLs.
+- In the EU and many other places you need **consent** before cookies or identifiers that are not necessary. Load the script only after a yes, and make "no" as easy as "yes". Tools without cookies (Plausible, Umami) need less.
+- Ad blockers remove part of the data. For orders, trust the database.
+
+## Experiments
+
+An A/B test shows two versions to random groups and compares **one** number chosen in advance.
+
+- Decide the size of the groups before you start, and do not stop as soon as it looks good.
+- Choose the version on the server or in `proxy.js`, so that the page does not flicker.
+- Watch other numbers too: more sign-ups but more complaints is not a win.
+- With few visitors, talk to five users instead. You learn more.
+
+## When something breaks
+
+1. **Stop the damage first**: roll back or switch the flag off. Find the cause later.
+2. Tell people what is going on, also when you do not know everything yet.
+3. Afterwards, write a short report **without blame**: what happened, why it was possible, what will prevent it. "Someone made a mistake" is never the cause; ask why the mistake could reach production.

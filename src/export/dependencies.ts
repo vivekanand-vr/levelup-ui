@@ -26,4 +26,7 @@ export const LIBRARY_PACKAGES: Record<LibraryName, string[]> = {
   "react-router-dom": ["react-router-dom"],
   "@tanstack/react-query": ["@tanstack/react-query"],
   zustand: ["zustand"],
+  "react-hook-form": ["react-hook-form"],
+  zod: ["zod"],
+  "@hookform/resolvers": ["@hookform/resolvers"],
 };

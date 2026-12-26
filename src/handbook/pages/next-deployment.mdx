@@ -1,0 +1,110 @@
+From "works on my computer" to a real address: settings, hosting, the database, and a list to check before launch.
+
+## Environment variables
+
+```bash .env.local
+DATABASE_URL="postgres://localhost/shopverse"
+STRIPE_SECRET_KEY="sk_test_…"
+NEXT_PUBLIC_SITE_URL="http://localhost:3000"
+```
+
+- Only names that start with **`NEXT_PUBLIC_`** reach the browser, and they are written into the JavaScript **during the build**. Never put a secret in one.
+- Changing a `NEXT_PUBLIC_` value needs a new build. The same build cannot move from staging to production with different ones.
+- `.env.local` is never committed. Commit an `.env.example` with the names and no values.
+- In Vite the prefix is `VITE_`, read with `import.meta.env.VITE_API_URL`.
+
+Check them once, at the start, instead of finding `undefined` in production:
+
+```ts lib/env.ts
+import "server-only";
+import { z } from "zod";
+
+export const env = z.object({
+  DATABASE_URL: z.url(),
+  STRIPE_SECRET_KEY: z.string().startsWith("sk_"),
+}).parse(process.env);
+```
+
+## Where to run it
+
+| Way | Supports | Notes |
+| --- | --- | --- |
+| **Vercel** | Everything | No setup; made by the same company |
+| **Node.js server** | Everything | `next build`, then `next start` |
+| **Docker** | Everything | Any cloud |
+| **Static export** (`output: "export"`) | Pages without a server | No actions, cookies, route handlers with request data, or image resizing |
+| **Adapters** | Depends on the platform | Cloudflare, Netlify, AWS and others |
+
+```dockerfile Dockerfile
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
+USER node
+EXPOSE 3000
+CMD ["node", "server.js"]
+```
+
+This needs `output: "standalone"` in `next.config`, which copies only the files that are used. With several containers, also set up a shared cache handler, because each one has its own cache, and give all of them the same `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY`.
+
+A Vite app is only static files: `npm run build`, then upload `dist/`. With normal URLs, the server must answer unknown paths with `index.html`; with hash URLs, as in LevelUp, it need not.
+
+## Databases
+
+Server Components and actions can query a database directly. An ORM gives you types and migrations:
+
+```ts lib/db.ts
+import "server-only";
+import { drizzle } from "drizzle-orm/node-postgres";
+import * as schema from "./schema";
+
+export const db = drizzle(env.DATABASE_URL, { schema });
+```
+
+```ts lib/schema.ts
+export const products = pgTable("products", {
+  id: serial().primaryKey(),
+  name: text().notNull(),
+  price: numeric({ precision: 10, scale: 2 }).notNull(),
+});
+```
+
+Prisma and Drizzle are the usual choices. On serverless hosting each instance opens its own connections, so use a connection pooler. Run migrations as a step of the deployment, not when the app starts.
+
+## Work after the answer
+
+```js
+import { after } from "next/server";
+
+export async function POST(request) {
+  const order = await createOrder(await request.json());
+  after(() => sendConfirmation(order));     // runs when the answer is already sent
+  return Response.json(order, { status: 201 });
+}
+```
+
+`after` is best effort. What must not get lost (invoices, payments) belongs in a job queue.
+
+## Knowing that it works
+
+`instrumentation.js` runs once when the server starts: the place for OpenTelemetry or Sentry. Its `onRequestError` hears about every server error. `/api/health` with a quick database check tells the host whether the app is alive. More in [Monitoring](#/handbook/monitoring).
+
+## Before launch
+
+1. `next build` without warnings; look at which routes are static (`○`) and which dynamic (`ƒ`).
+2. Try `next start` on your computer: caching differs from `next dev`.
+3. `error.js`, `global-error.js` and `not-found.js` exist and look right.
+4. Security headers and a [Content Security Policy](#/handbook/security).
+5. `metadataBase`, sitemap, robots, social cards.
+6. Lighthouse on the three most important pages, with a phone profile.
+7. Error tracking receives a test error. Someone gets the alert.
+8. You know how to go back to the previous version, and you have tried it.

@@ -1,0 +1,169 @@
+Worlds 14, 15 and 27 teach the pieces of Redux Toolkit. This page shows how they fit together in a large app, and what you will meet in older ones.
+
+## Folders by feature
+
+```text
+src/
+  app/
+    store.ts            configureStore, listener middleware
+    hooks.ts            useAppDispatch, useAppSelector
+    api.ts              the one createApi, without endpoints
+  features/
+    cart/
+      cartSlice.ts      reducers, actions, selectors
+      cartListeners.ts  side effects
+      CartPage.tsx
+      cartSlice.test.ts
+    products/
+      productsApi.ts    api.injectEndpoints(…)
+      ProductList.tsx
+```
+
+A feature exports its actions, selectors and components. Others import those, never its internals. Dependencies go one way: `features` import from `app/api`, and only `app/store` knows all features.
+
+## Good slices
+
+- Name actions after what **happened** (`checkoutFinished`), not after what to set (`setItems`). Several slices can then react to one action.
+- Put logic in reducers rather than in components: `quantityChanged({ id, qty })` decides what zero means.
+- Only serialisable data in state and actions: no dates, promises, class instances or functions. Store `date.toISOString()`.
+- Everything that can be computed is a **selector**, memoised with `createSelector` when it returns a new array or object.
+
+## A store per app instance
+
+```ts app/store.ts
+const rootReducer = combineSlices(cartSlice, authSlice, api);
+
+export const makeStore = (preloadedState?: Partial<RootState>) =>
+  configureStore({
+    reducer: rootReducer,
+    preloadedState,
+    middleware: (getDefault) => getDefault().prepend(listener.middleware).concat(api.middleware),
+  });
+
+export type RootState = ReturnType<typeof rootReducer>;
+export type AppStore = ReturnType<typeof makeStore>;
+export type AppDispatch = AppStore["dispatch"];
+```
+
+A function, not a constant: tests get a fresh store, and a server creates one per request. In Next.js, make it in a Client Component:
+
+```tsx app/StoreProvider.tsx
+"use client";
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const [store] = useState(() => makeStore());
+  return <Provider store={store}>{children}</Provider>;
+}
+```
+
+Server Components cannot read the store. Load data in them and pass it down, or use RTK Query in Client Components. In many Next.js apps Redux holds only client state, such as the cart or an editor.
+
+## Login with token refresh
+
+Access tokens live for minutes. When one has expired, get a new one and repeat the request. `baseQuery` is the place, and a *mutex* makes sure that ten failing requests cause **one** refresh:
+
+```ts app/api.ts
+import { Mutex } from "async-mutex";
+
+const rawBaseQuery = fetchBaseQuery({ baseUrl: "/api", credentials: "include" });
+const mutex = new Mutex();
+
+const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> = async (args, api, extra) => {
+  await mutex.waitForUnlock();
+  let result = await rawBaseQuery(args, api, extra);
+  if (result.error?.status !== 401) return result;
+
+  if (mutex.isLocked()) {
+    await mutex.waitForUnlock();                       // somebody else is refreshing
+  } else {
+    const release = await mutex.acquire();
+    try {
+      const refresh = await rawBaseQuery({ url: "auth/refresh", method: "POST" }, api, extra);
+      if (refresh.error) {
+        api.dispatch(loggedOut());
+        return result;
+      }
+    } finally {
+      release();
+    }
+  }
+  return rawBaseQuery(args, api, extra);               // once more, with the new cookie
+};
+
+export const api = createApi({ baseQuery, tagTypes: ["Product", "Order"], endpoints: () => ({}) });
+```
+
+The tokens are in `HttpOnly` cookies here, so no JavaScript sees them.
+
+## Logging out clears everything
+
+```ts
+const rootReducer: typeof combined = (state, action) =>
+  combined(loggedOut.match(action) ? undefined : state, action);
+```
+
+With `undefined` every slice returns its initial state, RTK Query's cache included. Otherwise the next person on this computer sees the previous one's orders.
+
+## Data that streams in
+
+```ts
+getPrice: build.query<number, string>({
+  query: (id) => `prices/${id}`,
+  async onCacheEntryAdded(id, { updateCachedData, cacheDataLoaded, cacheEntryRemoved }) {
+    const socket = new WebSocket(`wss://shopverse.example/prices/${id}`);
+    try {
+      await cacheDataLoaded;
+      socket.onmessage = (e) => updateCachedData(() => JSON.parse(e.data).price);
+    } catch {
+      // the entry was removed before the first answer
+    }
+    await cacheEntryRemoved;
+    socket.close();
+  },
+}),
+```
+
+The socket opens with the first component that needs the price and closes after the last one is gone.
+
+## More of RTK Query
+
+- `setupListeners(store.dispatch)` with `refetchOnFocus` and `refetchOnReconnect` keeps data fresh.
+- `usePrefetch("getProduct")` on hover makes the next page feel instant.
+- List tags: `providesTags: (list = []) => [...list.map(({ id }) => ({ type: "Product", id })), { type: "Product", id: "LIST" }]`. A create invalidates `"LIST"`, an update only its own id.
+- `skipToken` as the argument when it is not known yet; TypeScript understands it, unlike `skip`.
+- `npx @rtk-query/codegen-openapi` writes the endpoints and types from an OpenAPI file.
+
+## Persistence
+
+For one or two slices, a listener that writes to `localStorage` and a `preloadedState` that reads it are enough (World 14). `redux-persist` does more: versions, migrations, other storages. Do not persist RTK Query's cache unless you need it offline: it would show old data at the start.
+
+## Testing
+
+Test through the UI with a **real store**, and mock only the network:
+
+```tsx
+export function renderWithStore(ui: React.ReactElement, preloadedState?: Partial<RootState>) {
+  const store = makeStore(preloadedState);
+  return { store, ...render(<Provider store={store}>{ui}</Provider>) };
+}
+
+test("removes a line", async () => {
+  renderWithStore(<Cart />, { cart: { items: [phone] } });
+  await userEvent.click(screen.getByRole("button", { name: "Remove Nova X1" }));
+  expect(screen.getByText("Your cart is empty")).toBeInTheDocument();
+});
+```
+
+Complicated reducers and selectors are pure functions, so test those directly too.
+
+## What you will see in older code
+
+| Old | Today |
+| --- | --- |
+| `createStore`, `applyMiddleware` | `configureStore` |
+| `const ADD = "ADD"`, a `switch`, action creators in three files | `createSlice` |
+| `return { ...state, a: { ...state.a, b } }` | Immer: `state.a.b = b` |
+| `connect(mapStateToProps, mapDispatchToProps)` | `useSelector`, `useDispatch` |
+| `redux-saga`, `redux-observable` | Thunks, listeners, RTK Query |
+| `FETCH_START`, `FETCH_SUCCESS`, `FETCH_ERROR` | RTK Query |
+
+You can migrate one reducer at a time: `configureStore` accepts old reducers next to new slices, and old `connect` components work with a new store.

@@ -1,0 +1,83 @@
+React builds and updates the DOM for you. You still need to know it for focus, measuring, third-party widgets, and for finding out why a click went to the wrong place.
+
+## From HTML to pixels
+
+1. HTML becomes the **DOM**, and CSS becomes the CSSOM.
+2. **Style**: which rules apply to which element.
+3. **Layout**: size and position of every box.
+4. **Paint**: colours, text, shadows, in layers.
+5. **Composite**: the layers are put together, often on the graphics card.
+
+A change starts at the step it affects. A new `width` needs layout, paint and composite. A new `color` starts at paint. `transform` and `opacity` need only the last step, which is why smooth animations use them.
+
+Reading a size after changing a style forces the browser to do the layout at once. In a loop that is slow (*layout thrashing*):
+
+```js
+// Slow: write, read, write, read …
+for (const el of items) el.style.width = parent.offsetWidth + "px";
+
+// Fast: read once, then write
+const width = parent.offsetWidth;
+for (const el of items) el.style.width = width + "px";
+```
+
+## Events travel
+
+A click goes **down** from the window to the element (capture), then back **up** through all its parents (bubble). `onClick` on a parent therefore hears clicks on its children.
+
+```jsx
+<li onClick={open}>
+  <button onClick={(e) => { e.stopPropagation(); remove(); }}>Delete</button>
+</li>
+```
+
+| | |
+| --- | --- |
+| `event.target` | The element that was clicked |
+| `event.currentTarget` | The element whose handler is running |
+| `event.preventDefault()` | Stops the browser's own action: following a link, submitting a form |
+| `event.stopPropagation()` | Parents do not hear about it |
+
+**Delegation** uses bubbling: one listener on a parent instead of one per child. React does this itself, with a single listener at the root of your app.
+
+In React, events also bubble through **portals** along the component tree: a click in a modal reaches the `onClick` of the component that rendered the modal, although the DOM nodes are far apart.
+
+## Leaving React for a moment
+
+```jsx
+function PriceChart({ data }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const chart = createChart(ref.current, data);
+    return () => chart.destroy();
+  }, [data]);
+  return <div ref={ref} />;   // React never touches what is inside
+}
+```
+
+Give the library its own empty element, create it in an effect, and clean up. Do not change nodes that React renders: it will overwrite them, or crash when it tries to remove them.
+
+## Observers
+
+| Observer | Tells you | Use |
+| --- | --- | --- |
+| `IntersectionObserver` | When an element enters the visible area | Load more, lazy images, "has been seen" |
+| `ResizeObserver` | When an element's size changes | Charts, virtual lists |
+| `MutationObserver` | When DOM nodes change | Watching third-party code |
+
+```js
+const observer = new IntersectionObserver(([entry]) => {
+  if (entry.isIntersecting) loadMore();
+}, { rootMargin: "200px" });   // start 200 px before it is visible
+observer.observe(sentinel);
+```
+
+They are far cheaper than listening to `scroll` and measuring.
+
+## Useful built-ins
+
+- `element.closest("li")`: the nearest matching parent.
+- `new FormData(form)`: all fields of a form by name.
+- `structuredClone`, `crypto.randomUUID()`, `navigator.clipboard.writeText(text)` (the last two need HTTPS).
+- `element.scrollIntoView({ behavior: "smooth", block: "nearest" })`.
+- The `popover` attribute: a menu that opens above everything and closes with Escape, without JavaScript.

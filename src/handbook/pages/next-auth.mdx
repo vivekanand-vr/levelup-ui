@@ -1,0 +1,93 @@
+**Authentication**: who are you? **Authorization**: may you do this? Most security holes in web apps are missing checks of the second kind.
+
+## Do not build it all yourself
+
+| Option | Examples | When |
+| --- | --- | --- |
+| Library in your app | Better Auth, Auth.js | You want the data in your own database |
+| Hosted service | Clerk, Auth0, WorkOS, Supabase Auth, Cognito | Company sign-on, less to run yourself |
+| Your own | | To learn, or with special needs and a security review |
+
+The parts below are the same in all of them.
+
+## Ways to sign in
+
+- **Password**: stored only as a slow hash (Argon2id, bcrypt). Limit attempts.
+- **OAuth / OpenID Connect**: "Continue with Google". Your site never sees the password. Use the *authorization code flow with PKCE*.
+- **Passkeys**: a key on the user's device, unlocked with a fingerprint or face. They cannot be phished. Offer them.
+- **Magic links**: a link that works once, sent by email.
+
+## Sessions
+
+| | Session in the database | Session in a signed token (JWT) |
+| --- | --- | --- |
+| The cookie holds | A random id | The data itself, signed |
+| Log out everywhere, block a user | Immediately | Only when the token expires |
+| Cost per request | One lookup | None |
+
+Either way, send it in a cookie with `HttpOnly`, `Secure` and `SameSite=Lax`, and make a **new** session id after signing in. A JWT is signed, not secret: anyone who has it can read it.
+
+```js lib/session.js
+import "server-only";
+import { cookies } from "next/headers";
+import { cache } from "react";
+
+export const getUser = cache(async () => {            // once per request, however often it is called
+  const token = (await cookies()).get("session")?.value;
+  if (!token) return null;
+  const session = await db.session.findValid(hash(token));
+  return session?.user ?? null;
+});
+
+export async function requireUser() {
+  const user = await getUser();
+  if (!user) redirect("/login");
+  return user;
+}
+```
+
+## Three layers
+
+1. **`proxy.js`** (formerly `middleware.js`): a quick look at the cookie, to redirect visitors early. Convenience only.
+2. **The data access layer**: every function that reads or changes private data checks the user itself. This is the real protection.
+3. **The UI**: hide what the user may not do. That helps people, not security.
+
+```js lib/orders.js
+import "server-only";
+
+export async function getOrder(id) {
+  const user = await requireUser();
+  const order = await db.order.find(id);
+  if (!order || (order.userId !== user.id && user.role !== "admin")) notFound();
+  return { id: order.id, total: order.total, status: order.status };   // only what the page needs
+}
+```
+
+Without the `order.userId` comparison, a customer could read others' orders by changing the number in the URL. This hole is so common that it has its own name: *insecure direct object reference*. Answering "not found" instead of "forbidden" does not reveal that the order exists.
+
+## Server Actions are public
+
+A Server Action is an HTTP endpoint. Anyone can call it with any arguments, even when its button is hidden. Each one needs three steps:
+
+```js app/orders/actions.js
+"use server";
+
+export async function cancelOrder(input) {
+  const user = await requireUser();                              // 1. who
+  const { id } = z.object({ id: z.number().int() }).parse(input); // 2. valid input
+  const order = await db.order.find(id);
+  if (order?.userId !== user.id) throw new Error("Not allowed"); // 3. may they
+  await db.order.cancel(id);
+  updateTag(`order-${id}`);
+}
+```
+
+Next.js compares the `Origin` header of an action with the host, which blocks requests from other sites. Route handlers get no such check; the `SameSite` cookie helps there.
+
+## Common mistakes
+
+- The check is in a **layout**. Layouts do not run again when you move between their pages, and pages can be requested without them. Check in the page and in the data function.
+- `?from=` is used for a redirect without checking it. Accept only paths that start with a single `/`.
+- A whole user object, with its password hash, is passed to a Client Component. Everything you pass is visible in the browser.
+- The role is read from something the browser can change.
+- Different messages for "unknown email" and "wrong password", which reveal who has an account.

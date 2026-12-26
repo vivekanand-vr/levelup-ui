@@ -1,0 +1,105 @@
+World 17 covers pages, layouts, dynamic routes and error screens. These are the rest of the App Router's file conventions. Parallel and intercepting routes are practised in World 28.
+
+## All special files
+
+| File | Shows or does | |
+| --- | --- | --- |
+| `layout` | Wraps its pages, keeps its state | Rendered from the outside in |
+| `template` | Like a layout, but new for each page | Enter animations, a form that must reset |
+| `error` | When something below throws | A Client Component. `retry()` tries again |
+| `loading` | While the page below loads | |
+| `not-found` | After `notFound()` | |
+| `page` | The page | |
+| `route` | An API endpoint | Not next to a `page` |
+| `default` | What a slot shows without a match | Parallel routes |
+| `global-error` | When the root layout itself fails | Must render `<html>` and `<body>` |
+| `proxy` | Runs before the request | In the project root |
+
+An `error` file does not catch errors of the `layout` in the **same** folder, only from below. It does not catch errors in event handlers either: use `try`/`catch` there.
+
+## Folder names
+
+| Name | Meaning | URL |
+| --- | --- | --- |
+| `products` | A fixed part | `/products` |
+| `[id]` | One dynamic part | `/7` |
+| `[...slug]` | One or more parts, as an array | `/a/b/c` |
+| `[[...slug]]` | The same, or none | `/` and `/a/b` |
+| `(shop)` | A **group**: not in the URL | |
+| `_lib` | Private: never a route | |
+| `@modal` | A **slot**: not in the URL | |
+
+## Route groups
+
+```text
+app/
+  (marketing)/
+    layout.jsx          big header, footer
+    page.jsx            /
+    about/page.jsx      /about
+  (app)/
+    layout.jsx          sidebar
+    dashboard/page.jsx  /dashboard
+```
+
+Two areas with different layouts, without a change in the URL. If each group has its own **root** layout with `<html>`, moving between them reloads the whole page.
+
+## Parallel routes
+
+```jsx app/dashboard/layout.jsx
+export default async function Layout({ children, customer, admin }) {
+  const user = await requireUser();
+  return <>{children}{user.role === "admin" ? admin : customer}</>;
+}
+```
+
+- Each slot has its own `loading` and `error`.
+- When you **navigate** to a URL that a slot does not know, the slot keeps showing what it had. On a full **load**, it shows `default.js`. This difference surprises everyone once. For a modal that should close on any other page, add `@modal/[...catchAll]/page.jsx` that returns `null`.
+- Both slots above are rendered on the server, whichever is shown. Check permissions inside each one.
+
+## Intercepting routes
+
+| Prefix | Matches |
+| --- | --- |
+| `(.)photo` | The same level |
+| `(..)photo` | One level up |
+| `(..)(..)photo` | Two levels up |
+| `(...)photo` | From the `app` folder |
+
+Levels are **URL parts**, not folders: groups and slots do not count.
+
+## Redirects and rewrites
+
+| Tool | Where | Use |
+| --- | --- | --- |
+| `redirect("/login")` | Server Components, actions, route handlers | After a check or a change |
+| `permanentRedirect(…)` | The same | The address changed for good |
+| `redirects` in `next.config` | Before everything | A list of old URLs |
+| `NextResponse.redirect` | `proxy.js` | Depends on a cookie, country or language |
+| `rewrites` in `next.config` | | Another page or server at the same URL |
+
+```js next.config.mjs
+export default {
+  async redirects() {
+    return [{ source: "/shop/:id", destination: "/products/:id", permanent: true }];
+  },
+  async rewrites() {
+    return [{ source: "/legacy/:path*", destination: "https://old.shopverse.example/:path*" }];
+  },
+};
+```
+
+`redirect()` works by throwing, so do not call it inside a `try` block.
+
+## Links and prefetching
+
+`<Link>` loads the target ahead of time when the link becomes visible (in production only). Dynamic pages without a `loading.js` or `<Suspense>` have nothing to show at once, so clicking feels stuck: add one. `prefetch={false}` switches it off for long lists of links nobody clicks.
+
+## Updating the URL without the server
+
+```js
+window.history.replaceState(null, "", `?tab=${tab}`);   // useSearchParams follows
+router.push(`?page=${page}`, { scroll: false });        // runs the server again, for new data
+```
+
+A Client Component that calls `useSearchParams` needs a `<Suspense>` above it when the page is static.

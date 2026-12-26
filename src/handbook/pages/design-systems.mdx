@@ -1,0 +1,106 @@
+A design system is the shared set of decisions, components and rules that makes ten screens by ten people look like one product.
+
+## The layers
+
+1. **Tokens**: named decisions about colour, spacing, type, radius, shadow and motion.
+2. **Primitives**: button, input, dialog, select.
+3. **Patterns**: a form with errors, an empty state, a data table.
+4. **Guidelines**: when to use which, how to write button texts, accessibility.
+
+## Tokens
+
+Name them after their **meaning**, not after their looks:
+
+```css globals.css
+@import "tailwindcss";
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.2 0.02 265);
+  --primary: oklch(0.5 0.2 265);
+  --primary-foreground: oklch(0.98 0 0);
+  --destructive: oklch(0.55 0.22 25);
+}
+.dark {
+  --background: oklch(0.17 0.02 265);
+  --foreground: oklch(0.95 0 0);
+  --primary: oklch(0.72 0.15 265);
+  --primary-foreground: oklch(0.2 0.02 265);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+}
+```
+
+`bg-primary` works in every theme. `bg-indigo-600 dark:bg-indigo-400` must be repeated everywhere, and a new brand colour means changing hundreds of files.
+
+## Components with variants
+
+```tsx button.tsx
+const button = cva("inline-flex items-center rounded-md font-medium disabled:opacity-50", {
+  variants: {
+    variant: { primary: "bg-primary text-primary-foreground", ghost: "hover:bg-accent" },
+    size: { sm: "h-8 px-3 text-sm", md: "h-10 px-4" },
+  },
+  defaultVariants: { variant: "primary", size: "md" },
+});
+
+type ButtonProps = React.ComponentProps<"button"> & VariantProps<typeof button>;
+
+export function Button({ variant, size, className, ...props }: ButtonProps) {
+  return <button className={cn(button({ variant, size }), className)} {...props} />;
+}
+```
+
+Good shared components:
+
+- accept every native prop, and pass on `className` and `ref`;
+- have a **short** list of variants, so that nobody has to guess;
+- are accessible without extra work;
+- know nothing about your data: `Button` never imports a cart.
+
+## Do not start from zero
+
+| | You get | You own |
+| --- | --- | --- |
+| **Radix, Base UI, React Aria** | Behaviour and accessibility, no styles | The looks |
+| **shadcn/ui** (World 16) | Styled components, copied into your project | All the code |
+| **MUI, Mantine, Ant Design** | A complete, styled library | The theme settings |
+
+Dialogs, menus, comboboxes and date pickers are far harder than they look. Take their behaviour from a library.
+
+## Storybook
+
+Shows components alone, in every state, without starting the app:
+
+```tsx Button.stories.tsx
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Button } from "./Button";
+
+const meta = { component: Button, args: { children: "Add to cart" } } satisfies Meta<typeof Button>;
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Primary: Story = {};
+export const Disabled: Story = { args: { disabled: true } };
+export const LongText: Story = { args: { children: "Add this very long product name to your cart" } };
+```
+
+The stories are documentation, a place to work on rare states, and input for visual and accessibility tests at once.
+
+## Working with designers
+
+- Use the **same names** in Figma and in code: `primary`, `md`, `space-4`.
+- Ask for the states that are missing from the picture: loading, empty, error, long text, a small screen, focus.
+- A value that is not in the system (13px, a sixth grey) is a question, not a new token.
+
+## Keeping it alive
+
+A system is a product whose customers are your colleagues. It needs an owner, a changelog, versions for breaking changes, and a way to contribute. Measure how much it is used. When a team builds its own button, find out what was missing.

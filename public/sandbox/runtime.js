@@ -41,6 +41,7 @@
    * libs: import path -> module. React's, "shopverse", and the optional libraries the world declares (its `libs`).
    * options.onModule(name, module, source): called after a file ran; may replace module.exports.
    * options.onCss(name, source): called when a .css file of the project is imported.
+   * options.globals: names the files see instead of the real globals (the Next.js simulator's fetch).
    */
   function createRequire(files, libs, Sucrase, options = {}) {
     const cache = {};
@@ -70,8 +71,12 @@
         const module = { exports: {} };
         cache[name] = module;
         const js = compile(files[name], name, Sucrase);
+        const args = [requireFrom(dirOf(name)), module, module.exports];
         // eslint-disable-next-line no-new-func
-        new Function("require", "module", "exports", js + "\n//# sourceURL=" + name)(requireFrom(dirOf(name)), module, module.exports);
+        if (!options.globals) new Function("require", "module", "exports", js + "\n//# sourceURL=" + name)(...args);
+        // an inner function, so a file may still declare a variable with one of those names
+        // eslint-disable-next-line no-new-func
+        else new Function("require", "module", "exports", ...Object.keys(options.globals), "(function () {" + js + "\n})();\n//# sourceURL=" + name)(...args, ...Object.values(options.globals));
         if (options.onModule) options.onModule(name, module, files[name]);
         return module.exports;
       };
@@ -251,7 +256,12 @@
         m.toHaveLength = (n) => check(actual != null && actual.length === n, `length ${actual == null ? "?" : actual.length} to be ${n}`);
         m.toContain = (x) => check(actual != null && actual.includes(x), `${fmt(actual)} to contain ${fmt(x)}`);
         m.toMatch = (re) => check(typeof actual === "string" && (re instanceof RegExp ? re.test(actual) : actual.includes(re)), `${fmt(actual)} to match ${re}`);
-        m.toThrow = () => { let threw = false; try { actual(); } catch { threw = true; } check(threw, "function to throw"); };
+        m.toThrow = (match) => {
+          let error = null;
+          try { actual(); } catch (e) { error = e || new Error(String(e)); }
+          const text = error ? String(error.message || error) : "";
+          check(!!error && (match === undefined || (match instanceof RegExp ? match.test(text) : text.includes(match))), `function to throw${match === undefined ? "" : " " + match}${error ? ` (threw "${text}")` : ""}`);
+        };
         m.toBeInstanceOf = (C) => check(actual instanceof C, `${fmt(actual)} to be an instance of ${C && C.name}`);
         // DOM matchers
         m.toBeInTheDocument = () => check(isEl(actual) && doc.body.contains(actual), `element to be on the page`);
@@ -279,6 +289,7 @@
         // mock matchers
         const mock = () => { if (!actual || !actual._isMock) throw new Error(`expected a mock function made with fn(), got ${fmt(actual)}`); return actual.mock.calls; };
         m.toHaveBeenCalled = () => check(mock().length > 0, `mock to have been called (called ${mock().length} times)`);
+        m.toHaveBeenCalledOnce = () => check(mock().length === 1, `mock to be called once (called ${mock().length} times)`);
         m.toHaveBeenCalledTimes = (n) => check(mock().length === n, `mock to be called ${n} times (called ${mock().length})`);
         m.toHaveBeenCalledWith = (...args) => check(mock().some((c) => deepEqual(c, args)), `mock to be called with ${fmt(args)} (calls: ${fmt(mock())})`);
         m.toHaveBeenLastCalledWith = (...args) => { const c = mock(); check(c.length > 0 && deepEqual(c[c.length - 1], args), `last call to be ${fmt(args)} (was ${fmt(c[c.length - 1])})`); };
@@ -286,15 +297,123 @@
       };
       const pos = run(false);
       pos.not = run(true);
+      // await expect(promise).resolves.toBe(…) / .rejects.toThrow(…)
+      const settled = (wantError) => new Proxy({}, {
+        get: (_, name) => async (...args) => {
+          let value, failed = false;
+          try { value = await actual; } catch (e) { value = e; failed = true; }
+          if (failed !== wantError) throw new Error(wantError ? "Expected: promise to reject, but it resolved" : `Expected: promise to resolve, but it rejected: ${value && value.message}`);
+          return expect(wantError && name === "toThrow" ? () => { throw value; } : value)[name](...args);
+        },
+      });
+      pos.resolves = settled(false);
+      pos.rejects = settled(true);
       return pos;
     }
     return expect;
   }
   function fn(impl) {
-    const f = function (...args) { f.mock.calls.push(args); return impl ? impl.apply(this, args) : undefined; };
+    const once = [];
+    const f = function (...args) {
+      f.mock.calls.push(args);
+      const run = once.length ? once.shift() : impl;
+      return run ? run.apply(this, args) : undefined;
+    };
     f._isMock = true;
     f.mock = { calls: [] };
+    const chain = (g) => (...a) => { g(...a); return f; };
+    f.mockImplementation = chain((g) => { impl = g; });
+    f.mockReturnValue = chain((v) => { impl = () => v; });
+    f.mockReturnValueOnce = chain((v) => { once.push(() => v); });
+    f.mockResolvedValue = chain((v) => { impl = async () => v; });
+    f.mockResolvedValueOnce = chain((v) => { once.push(async () => v); });
+    f.mockRejectedValue = chain((e) => { impl = async () => { throw e; }; });
+    f.mockRejectedValueOnce = chain((e) => { once.push(async () => { throw e; }); });
+    f.mockClear = chain(() => { f.mock.calls.length = 0; });
+    f.mockReset = chain(() => { f.mock.calls.length = 0; once.length = 0; impl = undefined; });
     return f;
+  }
+
+  // ---------------------------------------------------- the learner's own tests
+  /**
+   * Runs a test file written by the learner (World 25), with the imports it would have in a real project: "vitest",
+   * "@testing-library/react" and "@testing-library/user-event". `files` may contain a deliberately broken version of the
+   * component, to check that the tests notice. Returns { error, results: [{ name, pass, error }], failed: [names] }.
+   */
+  async function runSuite({ files, file, libs, env, timeout = 5000 }) {
+    const suite = [];
+    const scopes = [{ name: "", before: [], after: [] }];
+    const all = { before: [], after: [] }; // beforeAll / afterAll: once per run, whatever describe they are in
+    const test = (name, f) => suite.push({ name: scopes.map((s) => s.name).concat(name).filter(Boolean).join(" > "), f, scopes: [...scopes] });
+    test.skip = () => {};
+    // test.each([[1, 2], …])("adds %s", (a, b) => …) and test.each([{ qty: 1 }, …])("qty $qty", ({ qty }) => …)
+    test.each = (rows) => (name, f) => rows.forEach((row) => {
+      const args = Array.isArray(row) ? row : [row];
+      let i = 0;
+      const title = name.replace(/%[sdifjo]/g, () => (typeof args[i] === "string" ? args[i++] : fmt(args[i++])))
+        .replace(/\$(\w+)/g, (m, key) => (args[0] && typeof args[0] === "object" && key in args[0] ? String(args[0][key]) : m));
+      test(title, () => f(...args));
+    });
+    const describe = (name, f) => { scopes.push({ name, before: [], after: [] }); try { f(); } finally { scopes.pop(); } };
+    const top = () => scopes[scopes.length - 1];
+    const spies = [];
+    const mocks = [];
+    const mock = (impl) => { const m = fn(impl); mocks.push(m); return m; };
+    const vi = {
+      fn: mock,
+      spyOn(obj, key) {
+        const original = obj[key];
+        const spy = mock(original);
+        spy.mockRestore = () => { obj[key] = original; };
+        spies.push(spy);
+        obj[key] = spy;
+        return spy;
+      },
+      clearAllMocks() { for (const m of mocks) m.mockClear(); },
+      resetAllMocks() { for (const m of mocks) m.mockReset(); },
+      restoreAllMocks() { for (const s of spies.splice(0)) s.mockRestore(); },
+    };
+    const vitest = { test, it: test, describe, expect: makeExpect(env.doc), vi, beforeEach: (f) => top().before.push(f), afterEach: (f) => top().after.push(f), beforeAll: (f) => all.before.push(f), afterAll: (f) => all.after.push(f) };
+    const user = Object.assign({ __esModule: true, default: env.userEvent, userEvent: env.userEvent });
+    const map = Object.assign({}, libs, {
+      vitest, "@testing-library/react": env.RTL, "@testing-library/user-event": user, "@testing-library/jest-dom/vitest": {}, "@testing-library/jest-dom": {},
+    });
+    const out = { error: null, results: [], failed: [] };
+    try {
+      createRequire(files, map, env.Sucrase)("./" + file);
+    } catch (e) {
+      out.error = e.message;
+      return out;
+    }
+    if (env.RTL.configure) env.RTL.configure({ asyncUtilTimeout: 1000 }); // Testing Library's own default
+    try {
+      for (const f of all.before) await f();
+    } catch (e) {
+      out.error = cleanError(e);
+      return out;
+    }
+    for (const t of suite) {
+      env.RTL.cleanup();
+      env.shop.control.reset(20);
+      let error = null;
+      try {
+        for (const s of t.scopes) for (const f of s.before) await f();
+        await Promise.race([
+          Promise.resolve().then(() => t.f()),
+          new Promise((_, rej) => setTimeout(() => rej(new Error(`Timed out after ${timeout / 1000}s`)), timeout)),
+        ]);
+      } catch (e) {
+        error = cleanError(e);
+      }
+      for (const s of t.scopes) for (const f of s.after) try { await f(); } catch (e) { error = error || cleanError(e); }
+      out.results.push({ name: t.name, pass: !error, error });
+      if (error) out.failed.push(t.name);
+    }
+    for (const f of all.after) try { await f(); } catch (e) { out.error = out.error || cleanError(e); }
+    vi.restoreAllMocks();
+    env.RTL.cleanup();
+    if (env.RTL.configure) env.RTL.configure({ asyncUtilTimeout: 3000 });
+    return out;
   }
 
   // -------------------------------------------------------------- test runner
@@ -326,15 +445,25 @@
       expect, fn, App, mod, api: env.shop.control, logs, React: env.libs.react,
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
       // Next.js projects: render the app at a URL, wait for its Server Components, return Testing Library's result + router
-      renderRoute: async (path = "/") => {
+      // options.cookies: { name: value } the visitor already has. The result also has cookies (a live Map).
+      renderRoute: async (path = "/", options = {}) => {
         if (!next) throw new Error("renderRoute needs a Next.js project: files such as app/page.jsx");
+        for (const [k, v] of Object.entries(options.cookies || {})) next.cookies.set(k, String(v));
         const app = next.mount(path);
         let result;
         // an awaited act: the app suspends while its Server Components load
         await R.act(async () => { result = R.render(app.element); });
         await app.settle(R.act);
-        return Object.assign(result, { router: app.router });
+        return Object.assign(result, { router: app.router, cookies: next.cookies });
       },
+      // Next.js projects: send a request to a route handler (app/**/route.js), as a client would
+      fetchRoute: (path, init) => {
+        if (!next) throw new Error("fetchRoute needs a Next.js project: files such as app/page.jsx");
+        return next.fetch(path, init);
+      },
+      // Run a test file the learner wrote; `overrides` replaces files, for example with a broken component
+      runSuite: (file, overrides) => runSuite({ files: Object.assign({}, files, Object.fromEntries(Object.entries(overrides || {}).map(([k, v]) => [sameFile(files, k), v]))), file: sameFile(files, file), libs, env }),
+      files, // the project's source files
     };
     globals.user = null;
     try {
@@ -349,6 +478,7 @@
     for (const t of registered) {
       R.cleanup();
       env.shop.control.reset(20);
+      if (next) next.reset();
       logs.length = 0;
       globals.__setUser(env.userEvent.setup());
       const orig = {};
@@ -375,6 +505,12 @@
     R.cleanup();
     env.shop.control.reset(600);
     return { results };
+  }
+  /** "cart.test.jsx" in JavaScript mode is "cart.test.tsx" in TypeScript mode. */
+  function sameFile(files, name) {
+    if (name in files) return name;
+    const ts = name.replace(/\.jsx$/, ".tsx").replace(/\.js$/, ".ts");
+    return ts in files ? ts : name;
   }
   function cleanError(e) {
     let m = (e && e.message) || String(e);

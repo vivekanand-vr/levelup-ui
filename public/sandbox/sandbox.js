@@ -193,16 +193,18 @@
   // Next.js projects: the path shown in the URL bar, kept while the learner edits (each edit re-renders)
   let nextPath = "/";
   let nextProject = "";
+  let nextCookies = new Map(); // so do the simulated cookies
   function renderNext(el, importMap, files, strict, css) {
     // a different project (another challenge) starts at "/"
     const id = Object.keys(files).sort().join("|");
-    if (id !== nextProject) { nextProject = id; nextPath = "/"; }
+    if (id !== nextProject) { nextProject = id; nextPath = "/"; nextCookies = new Map(); }
     const project = window.RQNext.project({
       files,
       libs: Object.assign({}, importMap, { shopverse: shop.api }),
       Sucrase: window.Sucrase,
       runtime: RQRuntime,
       delay: () => shop.control.delay(),
+      cookies: nextCookies,
       onCss: (name, source) => { if (!css.some((c) => c.name === name)) css.push({ name, source }); },
     });
     const app = project.mount(nextPath, {
@@ -213,7 +215,10 @@
     // Load the routes' files now, so their CSS imports apply and syntax errors show at once
     for (const f of Object.keys(files)) if (/^app\/(.*\/)?(page|layout)\.[jt]sx?$/.test(f)) project.require("./" + f);
     setUserCss(css.map((c) => c.source).join("\n\n"));
-    root = libs["react-dom/client"].createRoot(el);
+    root = libs["react-dom/client"].createRoot(el, {
+      // redirect() and notFound() work by throwing: that is not an error to show in the console
+      onCaughtError: (error) => { if (!window.RQNext.isControl(error)) console.error(error); },
+    });
     root.render(strict === false ? app.element : React.createElement(React.StrictMode, null, app.element));
     send({ type: "rendered" });
   }

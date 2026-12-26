@@ -1,0 +1,98 @@
+Speed is a feature: slow pages lose visitors and sales. But only fix what you have **measured**. The slow part is rarely the one you suspect.
+
+## Core Web Vitals
+
+| Metric | Question | Good |
+| --- | --- | --- |
+| **LCP** (Largest Contentful Paint) | When is the main content there? | up to 2.5 s |
+| **INP** (Interaction to Next Paint) | How long until the page reacts to a click or key? | up to 200 ms |
+| **CLS** (Cumulative Layout Shift) | How much does the page jump? | up to 0.1 |
+
+What counts is the 75th percentile: three of four visits should be at least this good.
+
+**Lab** data (Lighthouse, on your computer) is repeatable and good for finding causes. **Field** data (real visitors: the Chrome UX Report, `web-vitals`) is the truth. A developer's laptop on office Wi-Fi is neither. Test with a mid-range phone, or with DevTools' CPU and network throttling.
+
+## Improving LCP
+
+1. Send HTML with content in it (server rendering or static pages).
+2. Make the server answer fast: caching, CDN, no chain of requests.
+3. The main image: right size, AVIF or WebP, `fetchpriority="high"`, **not** `loading="lazy"`.
+4. Few fonts, with `font-display: swap` or next/font.
+5. No render-blocking third-party scripts.
+
+Break up **waterfalls**: product, then reviews, then author, each waiting for the one before. Start them together, on the server if possible.
+
+## Improving INP
+
+The browser cannot react while JavaScript runs. A task over 50 ms is a *long task*.
+
+- Do less in the click handler. Update the screen first, then do the rest.
+- `startTransition` for large re-renders. `useDeferredValue` for filtered lists.
+- Draw only visible rows of long lists (TanStack Virtual).
+- Split long loops: `await scheduler.yield()` where it exists, or a Web Worker.
+- Fewer third-party scripts.
+
+## Improving CLS
+
+- `width` and `height`, or `aspect-ratio`, on every image, video, ad and iframe.
+- Placeholders with the **final** size.
+- Never insert something above what the user is reading.
+- Animate `transform`, not `height` or `top`.
+
+## Less JavaScript
+
+```jsx
+const Chart = lazy(() => import("./Chart"));   // loaded when it is shown
+
+<Suspense fallback={<ChartSkeleton />}>
+  {open && <Chart data={data} />}
+</Suspense>
+```
+
+- Look into the bundle: `rollup-plugin-visualizer`, or `next experimental-analyze`. There is usually one surprise.
+- Split by **route** first, then heavy parts: editors, charts, maps, dialogs.
+- Import by name from libraries that can be tree-shaken: `import debounce from "lodash-es/debounce"`, not `import _ from "lodash"`.
+- Look for what the platform does: `Intl` for dates, `<dialog>`, CSS instead of scroll listeners.
+- Server Components keep Markdown parsers and date libraries off the page altogether.
+
+Load the next page before it is needed: `<Link>` in Next.js does it, or `onPointerEnter={() => import("./Settings")}`.
+
+## React
+
+In this order (World 10 practises it):
+
+1. Find the slow component with the Profiler.
+2. Move state down, or pass slow parts as `children`.
+3. Do not compute the same thing twice: `useMemo`, or the React Compiler.
+4. `memo` for components that often render with the same props.
+5. Split contexts; select small pieces from stores.
+6. Virtualise long lists.
+
+## Images are usually the largest part
+
+```html
+<img src="shoe-800.avif" srcset="shoe-400.avif 400w, shoe-800.avif 800w, shoe-1600.avif 1600w"
+     sizes="(width < 48rem) 100vw, 33vw" width="800" height="600" loading="lazy" decoding="async" alt="…" />
+```
+
+`next/image` and image services write this for you.
+
+## Measuring real visitors
+
+```js
+import { onCLS, onINP, onLCP } from "web-vitals";
+
+const send = (metric) =>
+  navigator.sendBeacon("/api/vitals", JSON.stringify({ name: metric.name, value: metric.value, page: location.pathname }));
+onLCP(send);
+onINP(send);
+onCLS(send);
+```
+
+## Keeping it fast
+
+Speed gets lost a little with each release. Set a **budget** and let CI check it: "the first load stays under 170 KB of JavaScript" (`size-limit`), "LCP under 2.5 s" (Lighthouse CI). Then the discussion happens in the pull request, not a year later.
+
+## Perceived speed
+
+Under 100 ms feels instant. Up to a second, people keep their train of thought. Show something within that time: an optimistic update, a skeleton for a layout you know, a progress bar for long work. Do not flash a spinner for 50 ms; wait about 200 ms before showing one.

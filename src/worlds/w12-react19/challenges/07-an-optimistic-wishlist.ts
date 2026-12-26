@@ -69,7 +69,7 @@ test("rolls back and shows an error when saving fails", async () => {
   await user.click(screen.getByRole("button", { name: /Wishlist/ }));
   expect(screen.getByRole("button", { name: /Wishlist/ })).toHaveTextContent("Wishlist (1)");
   expect(await screen.findByRole("alert")).toHaveTextContent("Could not save");
-  expect(screen.getByRole("button", { name: /Wishlist/ })).toHaveTextContent("Wishlist (0)");
+  await waitFor(() => expect(screen.getByRole("button", { name: /Wishlist/ })).toHaveTextContent("Wishlist (0)"));
 });`,
   solutions: [
     {

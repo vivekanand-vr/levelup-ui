@@ -1,0 +1,77 @@
+Debugging is a method, not a talent. Changing things at random until it works leaves you with a bug you do not understand and three new ones.
+
+## The method
+
+1. **Reproduce it.** Exact steps, browser, user, data. If you cannot repeat it, you cannot know that it is fixed.
+2. **Read the message.** All of it, with the first line of the stack trace that points to *your* code.
+3. **Make it smaller.** Remove parts until it disappears. What you removed last matters.
+4. **Form one guess** and think of a quick test that could prove it wrong.
+5. **Fix the cause**, not the symptom. `?.` in front of an `undefined` often only moves the bug.
+6. **Write a test** that fails without the fix.
+
+Still stuck after half an hour? Explain it to someone, or to a rubber duck. If it worked before: `git bisect`.
+
+## Browser DevTools
+
+| Tab | Use |
+| --- | --- |
+| **Elements** | The real DOM, which CSS rule wins, box sizes. Force `:hover` and `:focus` |
+| **Console** | `console.table(list)`, `console.trace()`, `$0` is the selected element |
+| **Sources** | Breakpoints: stop, look at every variable, go step by step |
+| **Network** | Was it sent? Status, body, timing. Simulate a slow connection |
+| **Performance** | Where the time goes, long tasks |
+| **Application** | Cookies, storage, service workers |
+| **Lighthouse** | A quick check of performance, accessibility and SEO |
+
+Breakpoints that save time (right-click a line number):
+
+- **Conditional**: stop only when `item.id === 7`.
+- **Logpoint**: a `console.log` without changing the code.
+- **DOM breakpoint**: stop when this element changes. Who is removing it?
+- **Pause on exceptions**: stop where an error is thrown, not where it shows up.
+
+The console can do more than `console.log(x)`:
+
+```js
+console.log({ user, items });               // with names, thanks to the braces
+console.table(items, ["id", "name", "qty"]); // a table with these columns
+console.trace("who calls this?");           // the way here, function by function
+console.time("filter");
+const visible = items.filter(matches);
+console.timeEnd("filter");                  // filter: 3.2 ms
+```
+
+An object in the console is shown as it is **when you open it**, not as it was when you logged it. Log `structuredClone(state)` or a single value if it changes later.
+
+## React DevTools
+
+- **Components**: props, state and context of every component. Edit them to try something out.
+- **Profiler**: what rendered, how long it took and why.
+- **Highlight updates**: see re-renders on the page.
+
+Redux DevTools shows every action with the state before and after, and lets you travel back in time.
+
+## Is it the frontend or the backend?
+
+Look at the request in the **Network** tab. Not sent, or with wrong data: frontend. Sent correctly but answered wrongly: backend. Correct answer, wrong picture: frontend again. "Copy as cURL" gives the backend team a request they can repeat.
+
+## React messages and what they mean
+
+| Message or symptom | Usual cause |
+| --- | --- |
+| *Too many re-renders* | `setState` while rendering, often `onClick={save()}` instead of `onClick={save}` |
+| *Maximum update depth exceeded* | An effect sets state that it depends on, or a dependency is a new object each time |
+| *Rendered more hooks than during the previous render* | A hook after an early `return` or in a condition |
+| *Objects are not valid as a React child* | `{user}` instead of `{user.name}`, or a `Date` |
+| *Each child in a list should have a unique "key"* | The `key` is missing, or on the wrong element |
+| *Hydration failed…* | Server and browser rendered different things: dates, random values, `window`, wrong nesting, sometimes a browser extension |
+| *Cannot read properties of undefined (reading 'map')* | The data is not there yet, or has another shape than you think |
+| *A component is changing an uncontrolled input to be controlled* | `value` starts as `undefined`; use `""` |
+| The screen shows the old value | State changed in place, or a stale closure |
+| An input loses focus after each key | A component is defined inside another, or its `key` changes |
+| The effect runs twice | Strict Mode, in development only. Is the clean-up correct? |
+| Works in development, not in production | A static page in Next.js, a missing environment variable, upper and lower case in a file name |
+
+## Asking for help
+
+Say what you wanted, what happened instead (the **exact** message), and what you have tried. Add the smallest example that shows it. Building that example often gives you the answer.

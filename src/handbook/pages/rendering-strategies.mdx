@@ -1,0 +1,78 @@
+Where and when does HTML get made? The answer decides how fast a page appears, whether search engines see it, and what your server costs.
+
+## The options
+
+| Name | HTML is made | First view | Data is | Fits |
+| --- | --- | --- | --- | --- |
+| **CSR** (client-side rendering) | In the browser | Slow: empty page, then JavaScript, then data | Fresh | Apps behind a login, tools like this one |
+| **SSG** (static generation) | Once, during the build | Fastest, from a CDN | As old as the build | Docs, blogs, marketing |
+| **ISR** (incremental static regeneration) | During the build, and again after some time or on demand | Fastest | Minutes old, or refreshed on a change | Shops, news |
+| **SSR** (server-side rendering) | For each request | Depends on the server and its data | Fresh and personal | Accounts, search results |
+| **Streaming SSR** | For each request, in pieces | Fast frame, slow parts follow | Fresh | Pages with one slow part |
+| **Partial prerendering** | Static frame ahead of time, dynamic parts streamed in | Fastest frame | Both | Most pages: a product page with a personal cart |
+
+This is a choice **per route or per part**, not per app.
+
+## What the browser goes through
+
+```text
+CSR:        HTML (empty) → JS → render → fetch data → render → content
+SSR:        fetch data → HTML with content → JS → hydrate → usable
+Streaming:  HTML frame → HTML part 1 → HTML part 2 …   (hydration in pieces)
+```
+
+SSR shows content earlier, but a button does nothing until its JavaScript has run. A lot of client code makes SSR pages look ready before they are.
+
+## Server Components
+
+A **Server Component** runs only on the server (or during the build). Its code is not sent to the browser, only its result. It can read the database directly and be `async`. A **Client Component** (`"use client"`) is sent to the browser and can have state, effects and event handlers. It is *also* rendered on the server for the first HTML.
+
+| | Server Component | Client Component |
+| --- | --- | --- |
+| Reads the database, secrets | Yes | No |
+| State, effects, events, browser APIs | No | Yes |
+| Adds JavaScript to the page | No | Yes |
+| Renders again when | The route is refreshed | Its state or parent changes |
+
+SSR and Server Components are different things: SSR is *when HTML is made*, Server Components are *which code ships to the browser*. They work together.
+
+```jsx app/products/[id]/page.jsx
+export default async function ProductPage({ params }) {
+  const { id } = await params;
+  const product = await getProduct(id);              // on the server
+  return (
+    <>
+      <h1>{product.name}</h1>
+      <AddToCart id={product.id} />                  {/* "use client": a small interactive island */}
+      <Suspense fallback={<p>Loading reviews…</p>}>
+        <Reviews id={product.id} />                  {/* streamed in when it is ready */}
+      </Suspense>
+    </>
+  );
+}
+```
+
+Keep `"use client"` at the leaves. A Client Component can show Server Components passed to it as `children`.
+
+## Choosing
+
+1. Does it need to be found by search engines or shared as a link? If not, CSR is simple and cheap.
+2. Is it the same for everyone? Static, with a refresh when the data changes.
+3. Is only a part personal? A static or cached page with that part streamed.
+4. Everything personal and always fresh? SSR.
+
+## Tools
+
+| Tool | Main idea |
+| --- | --- |
+| **Vite + React** | CSR. Fast and simple; bring your own server |
+| **Next.js** | All of the above, with Server Components |
+| **React Router (framework mode)**, **TanStack Start** | SSR with loaders and typed routes |
+| **Astro** | Mostly static HTML with interactive islands, in any framework |
+
+<Quiz
+  question="A product page shows the same text and price to everyone, but the header shows the visitor's cart. What is the best fit?"
+  options={["SSR for the whole page, because the cart is personal", "A cached or static page, with only the cart part rendered per request", "CSR for the whole page"]}
+  answer={1}
+  explanation="One personal detail should not make the whole page slow. Stream it in under Suspense, or load it in the browser."
+/>

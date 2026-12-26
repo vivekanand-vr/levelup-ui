@@ -22,18 +22,18 @@ const ACTS: ReadonlyArray<{ numeral: string; title: string; blurb: string; ids: 
     blurb: "Context, custom hooks, rendering and patterns that scale past one file.",
     ids: [8, 9, 10, 11],
   },
-  { numeral: "IV", title: "Mastery", blurb: "Modern React 19, then boss projects that pull everything together.", ids: [12, 13] },
+  { numeral: "IV", title: "Mastery", blurb: "Modern React 19, then boss projects that pull everything together.", ids: [12, 24, 13] },
   {
     numeral: "V",
     title: "Ecosystem",
-    blurb: "The libraries real React apps are built with: routing, server-state caches, stores and component kits.",
-    ids: [21, 22, 23, 14, 15, 16],
+    blurb: "The tools real React apps are built with: routing, server-state caches, testing, forms, stores and component kits.",
+    ids: [21, 22, 23, 25, 26, 14, 15, 27, 16],
   },
   {
     numeral: "VI",
     title: "Next.js",
-    blurb: "The App Router: file-based routes and layouts, Server Components, and Server Actions.",
-    ids: [17, 18, 19],
+    blurb: "The App Router: file-based routes and layouts, Server Components, Server Actions and the server side around them.",
+    ids: [17, 18, 19, 28],
   },
   {
     numeral: "VII",

@@ -1,0 +1,82 @@
+Where should a value live? The answer depends on who needs it, how long, and whether it is secret.
+
+| Place | Size | Lives | The server sees it | Use for |
+| --- | --- | --- | --- | --- |
+| **URL** | About 2,000 characters | As long as the link | Yes | Filters, search, page, open tab |
+| **React state** | Memory | Until reload | No | Input text, open menus |
+| **sessionStorage** | About 5 MB | This tab | No | A half-finished form |
+| **localStorage** | About 5 MB | Until deleted | No | Theme, drafts, guest cart |
+| **Cookie** | About 4 KB | Until it expires | With **every** request | Session, language, theme for the first HTML |
+| **IndexedDB** | Much larger | Until deleted | No | Offline data, files |
+| **Cache Storage** | Much larger | Until deleted | No | Answers and files for offline use |
+
+The browser can remove stored data when space runs out, and people clear it. Never keep the only copy of something important there.
+
+## The URL is state too
+
+A filter in the URL survives a reload, works with the Back button and can be sent to a colleague:
+
+```jsx
+const [params, setParams] = useSearchParams();
+const category = params.get("category") ?? "all";
+
+setParams((prev) => {
+  prev.set("category", "Audio");
+  prev.delete("page");
+  return prev;
+}, { replace: true });
+```
+
+## localStorage, safely
+
+```js
+function read(key, fallback) {
+  try {
+    const text = localStorage.getItem(key);
+    return text === null ? fallback : JSON.parse(text);
+  } catch {
+    return fallback;   // blocked, or not valid JSON
+  }
+}
+```
+
+- It stores strings only, and it is **synchronous**: large values block the page.
+- It can throw: when storage is full or blocked.
+- Data from last year's version of your app is still there. Save a version number and convert or drop old data.
+- It does not exist on the server. Reading it while rendering causes a hydration mismatch in Next.js; read it in an effect, with `useSyncExternalStore`, or use a cookie.
+- Other tabs get a `storage` event when it changes; the tab that wrote does not.
+
+<Warn>
+
+**No session tokens in localStorage.** Any script on the page can read it, so one XSS hole gives away the account. Use a cookie with `HttpOnly`.
+
+</Warn>
+
+## Cookies
+
+```http
+Set-Cookie: session=8f3a…; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800
+```
+
+| Attribute | Effect |
+| --- | --- |
+| `HttpOnly` | JavaScript cannot read it |
+| `Secure` | HTTPS only |
+| `SameSite=Lax` | Not sent with form posts and requests from other sites; sent when someone follows a link. `Strict`: not then either. `None`: always, needs `Secure` |
+| `Max-Age` | Seconds to live. Without it: until the browser closes |
+
+Cookies travel with every request to your domain, images included. Keep them small.
+
+## IndexedDB
+
+A real database in the browser: large, asynchronous, with indexes. Its own API is clumsy, so use a wrapper such as `idb` or Dexie:
+
+```js
+import { openDB } from "idb";
+
+const db = await openDB("shopverse", 1, {
+  upgrade: (db) => db.createObjectStore("drafts", { keyPath: "id" }),
+});
+await db.put("drafts", { id: 7, text: "Great sound" });
+const draft = await db.get("drafts", 7);
+```

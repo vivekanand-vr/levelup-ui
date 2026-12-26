@@ -1,0 +1,88 @@
+You know the hooks that every component uses. React has a second drawer of tools for specific problems: reading data that lives outside React, effects that need the latest value without re-running, hiding part of the screen without losing it. You will not need them every day, but when you do, nothing else fits as well.
+
+| Problem | Tool |
+| --- | --- |
+| Two copies of a field share the same `id` | `useId` |
+| A component shows data owned by code outside React | `useSyncExternalStore` |
+| An effect must read a value but not re-run when it changes | `useEffectEvent` |
+| A hidden tab should keep its state | `<Activity>` |
+| You need the DOM updated on the very next line | `flushSync` |
+| Animate between two states of the page | `<ViewTransition>` |
+
+## 1. useId: ids that never clash
+
+Labels, hints and error messages are connected to a field by `id`. A reusable component cannot hard-code one, because the page may show it twice. `useId` gives each component instance its own id, the same on the server and in the browser:
+
+<Example name="id" />
+
+- Call it once per component and add suffixes: `id + "-hint"`.
+- It is **not** for list keys. Keys come from your data.
+
+## 2. useSyncExternalStore: subscribe to the outside
+
+Some data is not React state: the browser's online status, `localStorage`, a WebSocket client, a store library. `useSyncExternalStore(subscribe, getSnapshot)` connects a component to it:
+
+<Example name="online" />
+
+- `subscribe(callback)` starts listening and **returns a function that stops**.
+- `getSnapshot()` returns the current value. It must return the *same* value (by `Object.is`) while nothing changed. Building a new object or array on every call makes React render forever.
+- Define `subscribe` outside the component, or React unsubscribes and subscribes again on every render.
+- A third argument, `getServerSnapshot`, gives the value used while rendering on a server.
+
+This is what React Redux and Zustand use inside. Prefer it to an effect that copies the value into state: the effect version can miss a change that happens between rendering and subscribing, and two components can briefly disagree.
+
+## 3. useEffectEvent: the latest value, without re-running
+
+An effect re-runs when any value it reads changes. Usually that is right. Sometimes an effect should react to *one* value and only *read* another:
+
+<Example name="effectEvent" />
+
+Changing the theme must not disconnect the chat. An **Effect Event** is a function that always sees the latest props and state and is not a dependency. Rules:
+
+- Call it only from inside effects (or other Effect Events), never during rendering, and do not pass it to other components.
+- Do not use it to silence the dependency warning. If the effect *should* run again when the value changes, the value belongs in the array.
+
+## 4. Activity: hide without destroying
+
+`{tab === "reviews" && <Reviews />}` throws the component away when the tab closes: its state, a half-written review and the scroll position are gone. `<Activity>` hides its children instead:
+
+<Example name="activity" />
+
+| | Conditional rendering | `<div hidden>` | `<Activity mode="hidden">` |
+| --- | --- | --- | --- |
+| State and DOM are kept | no | yes | yes |
+| Effects are cleaned up while hidden | yes | **no** | yes |
+| Cost while hidden | none | renders as usual | renders at low priority |
+
+When it becomes visible again, the effects run again. That makes it a good fit for tabs, wizards and "go back to the list where I was". It also shows why every effect needs a cleanup: a hidden video keeps playing unless an effect pauses it.
+
+## 5. flushSync: update the DOM now
+
+React batches updates and changes the DOM after your event handler finishes. If the next line needs the new DOM (scroll to the message just added, focus the new row), wrap the update:
+
+<Example name="flush" />
+
+`flushSync` comes from `react-dom`. It makes React do its work immediately, which costs performance, so use it only when a DOM measurement or focus depends on the update.
+
+## 6. View transitions
+
+Browsers can animate between two states of a page (the View Transition API). React's `<ViewTransition>` component names the parts that take part, and starts the animation when they change inside a transition (`startTransition`, `useDeferredValue` or `<Suspense>`):
+
+<Example name="viewTransition" />
+
+- Without `startTransition` there is no animation: ordinary updates are immediate.
+- Give an element the same `name` in two screens (a product image in the list and on its page) and it morphs from one place to the other.
+- Browsers without support simply show the new state. Respect people who prefer less motion with `@media (prefers-reduced-motion: reduce)`.
+
+<Quiz
+  question="A tab with a chat connection in an effect should keep its draft message when hidden, but close the connection. What do you use?"
+  options={["{open && <Chat />}", "<div hidden={!open}><Chat /></div>", "<Activity mode={open ? \"visible\" : \"hidden\"}><Chat /></Activity>"]}
+  answer={2}
+  explanation="Conditional rendering loses the draft, and a hidden div leaves the connection open. Activity keeps the state and cleans up the effects."
+/>
+
+<TsNote>
+
+`useSyncExternalStore` infers its type from `getSnapshot`. `useEffectEvent` takes a normal function, so type its parameters: `useEffectEvent((status: string) => { … })`.
+
+</TsNote>

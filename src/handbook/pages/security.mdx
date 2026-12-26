@@ -1,0 +1,99 @@
+Everything in the browser belongs to the visitor: they can read all of your code, change it, and send any request. Frontend security protects **users from others**. Protecting your data is the server's job.
+
+## XSS: someone else's script on your page
+
+If an attacker gets a script onto your page, it can do everything the user can do. React escapes text for you:
+
+```jsx
+<p>{comment.text}</p>     {/* "<script>…" is shown as text */}
+```
+
+The holes are where you leave that protection:
+
+```jsx
+// Dangerous with anything a user wrote
+<div dangerouslySetInnerHTML={{ __html: comment.html }} />
+
+// Cleaned first
+<div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(comment.html) }} />
+```
+
+- **Links** from users: `javascript:` URLs run code. React 19 blocks them, but check the protocol yourself: `["https:", "mailto:"].includes(new URL(href).protocol)`.
+- **Markdown**: use a renderer that does not allow raw HTML, or clean its output.
+- `innerHTML`, `eval`, `new Function` and `document.write`: avoid them.
+- JSON in a `<script>` tag: escape `<`.
+
+## Content Security Policy
+
+A second line of defence: a header that says which scripts may run.
+
+```http
+Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-r4nd0m'; style-src 'self' 'unsafe-inline'; img-src 'self' https://cdn.shopverse.example data:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+```
+
+The *nonce* is a new random value for each response; only scripts that carry it run. In Next.js, create it in `proxy.js`; this makes the pages dynamic. Begin with `Content-Security-Policy-Report-Only`, which reports problems without blocking anything.
+
+More headers for every site:
+
+```js next.config.mjs
+export default {
+  async headers() {
+    return [{
+      source: "/(.*)",
+      headers: [
+        { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+        { key: "X-Content-Type-Options", value: "nosniff" },
+        { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+      ],
+    }];
+  },
+};
+```
+
+`frame-ancestors 'none'` stops other sites from showing yours in an invisible frame and stealing clicks (*clickjacking*).
+
+## CSRF: a request the user did not want
+
+While you are signed in to your bank, another site sends a form to it, and your browser adds the cookie. Protection: `SameSite=Lax` cookies, no changes through `GET`, and checking the `Origin` header. Server Actions compare the origin for you; route handlers do not. With `SameSite=None` you also need a CSRF token.
+
+## Tokens and secrets
+
+- Session in an `HttpOnly` cookie, not in `localStorage`.
+- Anything in the bundle is public: `NEXT_PUBLIC_…`, `VITE_…`, source maps, comments.
+- A key for a paid service (AI, payments, maps with write access) is used on **your server**; the browser calls your endpoint, with limits per user.
+- Keys that must be public, such as for maps, are restricted to your domain at the provider.
+- Import `server-only` in modules with secrets, so that a wrong import breaks the build.
+
+## Check on the server, always
+
+Hidden buttons and disabled fields are not protection. For each request: who is it, is the input valid, may they do this? See [Authentication](#/handbook/next-auth). Never take the price from the request; look it up.
+
+**Open redirects**: `/login?next=https://evil.example` makes your site part of a phishing attack. Allow only your own paths.
+
+## Dependencies
+
+Your app contains the work of thousands of strangers, and sometimes one of their accounts is stolen.
+
+- Commit the lockfile, install with `npm ci`.
+- Wait a few days before taking brand-new versions; most malicious releases are found quickly.
+- Block install scripts where possible (`ignore-scripts=true`; pnpm asks by default).
+- `npm audit` and Dependabot for known holes. Judge each one: a problem in a build tool is not one on your site.
+- Check the spelling of the name before you install. `raect` may exist.
+- Scripts from other servers: host them yourself, or add an `integrity` hash.
+
+## Personal data
+
+Collect only what you need. Keep it out of URLs, logs, analytics and error reports. Ask before you set cookies that are not necessary. Let people download and delete their data.
+
+## Checklist
+
+1. No raw HTML from users without cleaning
+2. CSP and the other headers are set
+3. Session cookies: `HttpOnly`, `Secure`, `SameSite`
+4. Every action and endpoint checks user, input and permission
+5. No secrets in the bundle: search the build output for `sk_`
+6. Limits on sign-in, password reset and expensive endpoints
+7. Dependencies are updated regularly
+
+The **OWASP Top 10** and the OWASP Cheat Sheets are the best next step.

@@ -11,7 +11,7 @@ export const challenge: Challenge = ticket({
 <ol>
 <li><b>Theme.</b> <code>components/ThemeToggle.jsx</code>: a ghost icon <code>Button</code> named <b>Switch to dark mode</b> (<b>Switch to light mode</b> when dark; <code>Moon</code> / <code>Sun</code> icons from lucide-react) that toggles the <code>dark</code> class on <code>&lt;html&gt;</code> and saves <code>"light"</code> or <code>"dark"</code> in <code>localStorage</code> under <code>"theme"</code>.</li>
 <li><b>Saved cart.</b> In <code>components/StoreProvider.jsx</code>, save the cart's items as JSON in <code>localStorage</code> under <code>"shopverse-cart"</code> after every change, and restore them when the app starts. In <code>lib/cartSlice.js</code> add a <code>cartHydrated(items)</code> action that replaces the items. A damaged saved value is ignored.</li>
-<li><b>Errors.</b> <code>app/products/error.jsx</code>: a <code>role="alert"</code> box with the heading <b>Something went wrong</b>, the error's message and a <b>Try again</b> button that calls <code>reset()</code>.</li>
+<li><b>Errors.</b> <code>app/products/error.jsx</code>: a <code>role="alert"</code> box with the heading <b>Something went wrong</b>, the error's message and a <b>Try again</b> button that calls <code>retry()</code>.</li>
 </ol>
 <p><b>Server rendering rule:</b> <code>localStorage</code> does not exist on the server, so read it in an effect after mounting, never while rendering. Otherwise the server's HTML and the browser's first render would differ.</p>`,
   criteria: [
@@ -23,7 +23,7 @@ export const challenge: Challenge = ticket({
   hint: [
     "Both the theme and the cart are read in <code>useEffect</code>: the first render matches the server (light, empty cart), then the saved values are applied.",
     "<code>store.subscribe(listener)</code> runs after every action and returns the function that stops it: return that from the effect.",
-    "<code>error.jsx</code> is the third kind of special file from World 17: a Client Component receiving <code>{ error, reset }</code>.",
+    "<code>error.jsx</code> is the third kind of special file from World 17: a Client Component receiving <code>{ error, retry }</code>.",
   ],
   tests: `
 const html = () => document.documentElement;

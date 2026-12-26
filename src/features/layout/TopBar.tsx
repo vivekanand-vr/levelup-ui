@@ -56,6 +56,7 @@ export function TopBar() {
   const store = useAppStore();
   const onPlayground = !!useMatch("/playground");
   const onBadges = !!useMatch("/badges");
+  const onHandbook = !!useMatch("/handbook/*");
   const drawerOpen = useAppSelector((s) => s.ui.drawerOpen);
   const toast = useToast();
   const solved = useAppSelector(selectSolved);
@@ -93,7 +94,7 @@ export function TopBar() {
         aria-label="Main"
         className="flex gap-0.5 rounded-full border border-line bg-surface/60 p-[3px] max-sm:mx-auto max-[400px]:gap-0"
       >
-        <NavItem icon="map" selected={!onPlayground && !onBadges} onClick={() => navigate("/")}>
+        <NavItem icon="map" selected={!onPlayground && !onBadges && !onHandbook} onClick={() => navigate("/")}>
           Map
         </NavItem>
         <NavItem icon="flask-conical" selected={onPlayground} onClick={() => navigate("/playground")}>
@@ -106,6 +107,9 @@ export function TopBar() {
           title={due ? `${due} challenge${due === 1 ? "" : "s"} due for review. Practice brings back the ones you found hard.` : "A challenge to practise: due ones first, then new ones"}
         >
           Practice
+        </NavItem>
+        <NavItem icon="book-open" selected={onHandbook} onClick={() => navigate("/handbook")} title="Theory and reference pages with code samples">
+          Handbook
         </NavItem>
         <NavItem icon="trophy" selected={onBadges} onClick={() => navigate("/badges")} title="Badges, speed run times and daily challenges">
           Badges

@@ -1,0 +1,92 @@
+Architecture means arranging code so that a change stays small. You notice it when it is missing: one new field touches twelve files.
+
+## Group by feature
+
+```text
+src/
+  app/            start-up, providers, routes
+  features/
+    cart/         components, hooks, state, api and tests of the cart
+      index.ts    what the others may use
+    checkout/
+    products/
+  components/ui/  buttons, dialogs: know nothing about shops
+  lib/            formatting, http client: know nothing about React
+```
+
+Folders by kind (`components/`, `hooks/`, `reducers/`) work for ten files. With two hundred, one feature is spread all over the project. Group by feature, and you can delete a feature by deleting a folder.
+
+## Dependencies go one way
+
+`app` → `features` → `components/ui` → `lib`. Never back. A feature does not reach inside another; if two features need the same thing, it moves down, or the page above connects them.
+
+Let a tool guard the rule:
+
+```js eslint.config.js
+{
+  files: ["src/components/ui/**", "src/lib/**"],
+  rules: {
+    "no-restricted-imports": ["error", { patterns: [{ group: ["@/features/*"], message: "Shared code must not know features." }] }],
+  },
+}
+```
+
+**Barrel files** (an `index.ts` that exports everything) make nice imports, but a single large one slows the tools down, invites import circles, and can pull unused code into the bundle. One small `index.ts` per feature is fine.
+
+## Separate what changes for different reasons
+
+| Part | Knows | Example |
+| --- | --- | --- |
+| **View** | Props, markup | `CartView({ lines, onRemove })` |
+| **Container or hook** | Where data comes from | `useCart()` |
+| **Domain logic** | The rules; no React | `cartTotal(lines, coupon)` |
+| **Data access** | URLs, formats | `productsApi.ts` |
+
+Convert the server's format in **one** place. If `product_name_v2` is written in thirty components, the backend can never change it.
+
+Pure domain functions are the easiest code to test, to reuse and to move to another framework.
+
+## Abstract late
+
+- Two similar pieces of code are fine. At the third, look at what is really the same.
+- A component with fifteen boolean props does several jobs. Split it, or use composition: `<Card><Card.Header/>…</Card>`.
+- Duplication is cheaper than the wrong abstraction.
+
+## Monorepos
+
+Several apps and packages in one repository, so that one pull request can change the design system and both apps that use it:
+
+```text
+apps/web        apps/admin
+packages/ui     packages/api-client     packages/config
+```
+
+`npm`, `pnpm` and Yarn **workspaces** link the packages. **Turborepo** or **Nx** build only what a change touches, and cache the rest. Start one when you have a second app that shares real code, not before.
+
+## Micro-frontends
+
+Separate teams build and deploy parts of one website on their own. That solves a problem of **organisation**: many teams that wait for each other. The price is duplicate code, uneven looks and harder debugging. Below about five teams, a well-ordered single app is better. Simplest form: whole pages from different apps on different paths (Next.js calls it *multi-zones*). Module Federation joins them inside one page.
+
+## Write decisions down
+
+```text docs/adr/007-use-rtk-query.md
+# 7. Use RTK Query for server data
+Status: accepted, 2026-02-10
+
+## Context
+We load the same data in many places, with hand-written thunks and loading flags.
+
+## Decision
+All server data goes through one RTK Query API slice.
+
+## Consequences
++ Caching and loading states for free
+- New colleagues must learn tags
+- We remove 14 thunks step by step
+```
+
+An **architecture decision record** takes ten minutes. In a year, it answers "why on earth is it like this?".
+
+## Changing a large old app
+
+Do not rewrite. Put new code next to the old, move one route or screen at a time, and delete as you go (the *strangler fig* pattern). Write tests around the old behaviour before you touch it.

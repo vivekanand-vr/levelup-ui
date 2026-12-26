@@ -1,0 +1,142 @@
+Images, fonts and scripts decide how fast a page feels. Metadata decides how it looks in search results and chat apps. Next.js has a tool for each.
+
+## next/image
+
+```jsx
+import Image from "next/image";
+import hero from "./hero.jpg";
+
+<Image src={hero} alt="A desk with a laptop and headphones" placeholder="blur" preload />
+
+<Image src={product.imageUrl} alt={product.name} width={400} height={300} />
+
+<div className="relative aspect-video">
+  <Image src={product.imageUrl} alt={product.name} fill sizes="(width < 768px) 100vw, 33vw" className="object-cover" />
+</div>
+```
+
+It makes smaller versions in modern formats, loads images only when they come near the visible area, and reserves the space so that the page does not jump.
+
+- An imported file knows its size. For a URL, give `width` and `height`, or `fill` with a positioned parent.
+- With `fill`, always write **`sizes`**. Without it the browser assumes full width and downloads images that are far too large.
+- Use `preload` for the one large image at the top of the page. (Before Next.js 16 this was `priority`.)
+- Images from other servers must be allowed:
+
+```js next.config.mjs
+export default {
+  images: {
+    remotePatterns: [new URL("https://cdn.shopverse.example/products/**")],
+  },
+};
+```
+
+- `alt` describes the image. Decorative images get `alt=""`.
+
+## next/font
+
+```jsx app/layout.jsx
+import { Inter } from "next/font/google";
+import localFont from "next/font/local";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const display = localFont({ src: "./Display.woff2", variable: "--font-display" });
+
+export default function RootLayout({ children }) {
+  return (
+    <html lang="en" className={`${inter.variable} ${display.variable}`}>
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+```css app/globals.css
+@import "tailwindcss";
+@theme inline {
+  --font-sans: var(--font-inter);
+}
+```
+
+The font is downloaded during the build and served from your own site: no request to Google, and a matching fallback font so that text does not jump. Choose **variable** fonts; for others list the `weight`s.
+
+## next/script
+
+```jsx
+import Script from "next/script";
+
+<Script src="https://analytics.example/a.js" strategy="lazyOnload" />
+```
+
+| `strategy` | Loads | For |
+| --- | --- | --- |
+| `beforeInteractive` | Before anything else, only in the root layout | Consent banners, bot protection |
+| `afterInteractive` (default) | After the page becomes interactive | Tag managers |
+| `lazyOnload` | When the browser is idle | Chat widgets, social buttons |
+
+Third-party scripts are often the slowest part of a page. Ask of each one who still needs it.
+
+## Metadata
+
+```jsx app/layout.jsx
+export const metadata = {
+  metadataBase: new URL("https://shopverse.example"),
+  title: { template: "%s | ShopVerse", default: "ShopVerse" },
+  description: "Phones, laptops and audio.",
+};
+```
+
+```jsx app/products/[id]/page.jsx
+import { cache } from "react";
+const getProduct = cache((id) => db.product.find(id));   // one query for both functions below
+
+export async function generateMetadata({ params }) {
+  const { id } = await params;
+  const product = await getProduct(id);
+  return {
+    title: product.name,
+    description: product.summary,
+    alternates: { canonical: `/products/${id}` },
+    openGraph: { images: [product.imageUrl] },
+  };
+}
+```
+
+Metadata works in Server Components only. A page's fields replace those of its layouts; an object such as `openGraph` is replaced as a whole.
+
+## Files with a meaning
+
+| File in `app/` | Becomes |
+| --- | --- |
+| `favicon.ico`, `icon.svg`, `apple-icon.png` | Icons |
+| `opengraph-image.png` or `.jsx` | The picture in social cards. The `.jsx` version draws it from JSX, per page |
+| `sitemap.js` | `/sitemap.xml` |
+| `robots.js` | `/robots.txt` |
+| `manifest.js` | The web app manifest |
+
+```js app/sitemap.js
+export default async function sitemap() {
+  const products = await getProducts();
+  return products.map((p) => ({ url: `https://shopverse.example/products/${p.id}`, lastModified: p.updatedAt }));
+}
+```
+
+## SEO in short
+
+1. Content in the HTML, not loaded later in the browser.
+2. One clear `<title>` and description per page, one `<h1>`.
+3. Real links (`<a href>`) to every page that matters.
+4. A status of 404 for missing pages (`notFound()`), 308 for moved ones, a canonical URL when several URLs show the same thing.
+5. Fast: Core Web Vitals are a ranking signal.
+6. **Structured data**, so that search engines can show the price and rating:
+
+```jsx
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Product",
+  name: product.name,
+  offers: { "@type": "Offer", price: product.price, priceCurrency: "USD" },
+};
+<script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+```
+
+The `replace` stops a product name that contains `</script>` from breaking out of the tag.

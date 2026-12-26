@@ -84,6 +84,18 @@ const reviews = await fetchReviews(id);
 const [product, reviews] = await Promise.all([fetchProduct(id), fetchReviews(id)]);`,
     norun: true,
   },
+  cached: {
+    code: `// lib/products.js: the result is shared by every visitor for about an hour
+import { cacheLife, cacheTag } from "next/cache";
+
+export async function getProducts(category) {
+  "use cache";                 // the arguments are part of the cache key
+  cacheLife("hours");
+  cacheTag("products");        // a Server Action can call updateTag("products") after a change
+  return db.products.findMany({ where: { category } });
+}`,
+    norun: true,
+  },
   staticParams: {
     code: `// app/products/[id]/page.jsx
 // Which [id] pages exist: Next.js renders them to static HTML at build time

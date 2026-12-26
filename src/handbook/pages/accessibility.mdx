@@ -1,0 +1,88 @@
+Accessible means that everyone can use it: with a keyboard, a screen reader, large text, one hand, or in bright sunlight. In many countries it is also the law, for example under the European Accessibility Act. The common standard is **WCAG 2.2, level AA**.
+
+## Five rules that solve most problems
+
+1. **Use the right element.** `<button>`, `<a href>`, `<label>`, headings. See [HTML](#/handbook/html-semantics).
+2. **Everything works with the keyboard**, and you can see where the focus is.
+3. **Everything has a name**: every field, button, icon and image.
+4. **Enough contrast**: 4.5:1 for text, 3:1 for large text and for the edges of controls.
+5. **Never colour alone.** A red border needs a message too.
+
+## Names
+
+```jsx
+<button aria-label="Remove BassPro Headphones"><TrashIcon aria-hidden="true" /></button>
+
+<img src={product.image} alt="BassPro headphones, black" />
+<img src="/wave.svg" alt="" />                                  {/* decoration: skipped */}
+
+<input id="email" aria-invalid={!!error} aria-describedby={error ? "email-error" : undefined} />
+{error && <p id="email-error">{error}</p>}
+```
+
+Ten buttons that all say "Remove" are useless in a list of buttons. Give each its own name.
+
+## ARIA
+
+ARIA attributes change what a screen reader **says**. They add no behaviour: `role="button"` does not make a `div` react to Enter. So the first rule of ARIA is to use a native element instead, whenever there is one.
+
+Useful ones: `aria-expanded` and `aria-controls` (menus), `aria-current="page"` (navigation), `aria-pressed` (toggles), `aria-live` (announcements), `aria-hidden="true"` (decoration, never on something that can get focus).
+
+## Focus
+
+- `tabIndex={0}` makes an element reachable, `tabIndex={-1}` only by code. Never use a positive number.
+- **Dialogs**: focus moves in, stays in, Escape closes, and focus returns to the button that opened it. `<dialog>` with `showModal()` and Radix do this.
+- **After removing** a list item, move the focus to the next one or to the heading. Otherwise it falls back to the top of the page.
+- **After a page change** in a single-page app, nothing is announced by itself. Next.js announces the new title; with other routers, move the focus to the `<h1>`.
+- A **skip link** as the first element lets keyboard users jump over the menu:
+
+```jsx
+<a href="#main" className="sr-only focus:not-sr-only">Skip to content</a>
+```
+
+## Announcing changes
+
+```jsx
+<div role="status">{message}</div>   {/* polite: "3 results", "Saved" */}
+<div role="alert">{error}</div>      {/* interrupts: "Payment failed" */}
+```
+
+The container with `role="status"` should be on the page from the start and get its text later. If both appear together, many screen readers say nothing.
+
+## Widgets
+
+Menus, tabs, comboboxes and trees have expected keys (arrows, Home, End, letters). The **ARIA Authoring Practices Guide** by the W3C describes each. Building them is hard, so use Radix, React Aria or Base UI.
+
+## Other needs
+
+- Text must stay readable at **200% zoom**, and the page usable at 320 px width.
+- Touch targets of at least 24 × 24 px; 44 is comfortable.
+- `prefers-reduced-motion`: less movement.
+- Anything you can drag can also be done with a click.
+- Allow pasting and password managers in sign-in forms.
+- Captions for videos. No sound that starts by itself.
+
+## How to test
+
+1. **Put the mouse away.** Do the main task with Tab, Enter, Space, Escape and the arrows. Five minutes, and you find the worst problems.
+2. **Automatic**: the axe browser extension, `eslint-plugin-jsx-a11y`, axe in your tests. Finds about a third.
+3. **Screen reader**: NVDA (Windows, free), VoiceOver (Mac: Cmd+F5), TalkBack (Android). Learn five commands and listen to your page.
+4. **Zoom** to 200% and 400%.
+5. **People** who use assistive technology every day.
+
+```ts
+import AxeBuilder from "@axe-core/playwright";
+
+test("the checkout has no known accessibility problems", async ({ page }) => {
+  await page.goto("/checkout");
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations).toEqual([]);
+});
+```
+
+<Quiz
+  question="Why is a div with role=&quot;button&quot; and onClick still broken for keyboard users?"
+  options={["It needs aria-label", "It cannot get focus and does not react to Enter and Space", "role=\"button\" is not valid"]}
+  answer={1}
+  explanation="ARIA changes only what is announced. A real button brings focus, keys and the disabled state."
+/>

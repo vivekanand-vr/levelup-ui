@@ -1,5 +1,5 @@
 export const lesson: string = `
-<p>In World 6 you fetched data with <code>useEffect</code>: loading and error state, a cleanup flag against race conditions, and a new request in every component that needs the same data. RTK Query (World 15) solves that inside a Redux store.
+<p>In World 6 you fetched data with <code>useEffect</code>: loading and error state, a cleanup flag against race conditions, and a new request in every component that needs the same data. RTK Query (World 15, later on the map) solves that inside a Redux store.
 <b>TanStack Query</b> (<code>@tanstack/react-query</code>) solves the same problem as a standalone library: no store, just a cache and hooks. This world uses version 5.</p>
 <div data-example="before"></div>
 
@@ -25,7 +25,7 @@ export const lesson: string = `
 <li><code>staleTime</code> (default <code>0</code>): how long data counts as fresh. Fresh data is served without any request.</li>
 <li><code>gcTime</code> (default 5 minutes): how long an <i>unused</i> entry is kept. It does not make data fresh.</li>
 </ul>
-<div class="tip">With RTK Query (World 15) an entry is kept for 60 seconds after its last subscriber and never refetches by itself, unless you ask. TanStack Query's default is the opposite: always show the cache, and refetch. Raise <code>staleTime</code> for data that rarely changes.</div>
+<div class="tip">With RTK Query (World 15) an entry is kept for 60 seconds after its last subscriber and does not refetch by itself on mount or focus, unless you ask. TanStack Query's default is the opposite: always show the cache, and refetch. Raise <code>staleTime</code> for data that rarely changes.</div>
 
 <h2>4. Queries that wait</h2>
 <p>Hooks cannot go inside an <code>if</code>. A query that must wait uses <code>enabled</code>. A disabled query has no data, so it is <code>pending</code> without fetching: use <code>isLoading</code> (<code>isFetching &amp;&amp; isPending</code>) for a spinner, or check your condition first.</p>

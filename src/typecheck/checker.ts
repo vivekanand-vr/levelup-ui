@@ -41,6 +41,14 @@ const UNTYPED_MODULES: string[] = [
   "next/font/google",
   "next/font/local",
   "next/cache",
+  "next/headers",
+  "next/server",
+  "server-only",
+  // what a learner's own test file imports (World 25)
+  "vitest",
+  "@testing-library/react",
+  "@testing-library/user-event",
+  "@testing-library/jest-dom/vitest",
 ];
 
 const AMBIENT = `${UNTYPED_MODULES.map((m) => `declare module "${m}";`).join("\n")}

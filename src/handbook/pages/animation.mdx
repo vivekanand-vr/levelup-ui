@@ -1,0 +1,129 @@
+Motion explains: where something came from, where it went, that a click arrived. If it explains nothing, leave it out.
+
+## Rules
+
+- **Short**: 100 to 200 ms for small things, up to 400 ms for large ones. Leaving is faster than entering.
+- **Easing**: `ease-out` for things that come in, `ease-in` for things that go. `linear` only for spinners.
+- **Cheap**: animate `transform` and `opacity`. `width`, `height`, `top` and `margin` need layout in every frame.
+- **Never in the way**: users can click during an animation.
+- **Respect the setting** for less motion. Some people feel sick from it.
+
+```css
+.card { transition: transform 150ms ease-out, box-shadow 150ms ease-out; }
+.card:hover { transform: translateY(-2px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; }
+}
+```
+
+In Tailwind: `transition-transform duration-150 hover:-translate-y-0.5 motion-reduce:transition-none`.
+
+## Keyframes
+
+```css
+@keyframes shimmer { to { background-position: -200% 0; } }
+.skeleton {
+  background: linear-gradient(90deg, #eee 25%, #f7f7f7 50%, #eee 75%) 0 0 / 200% 100%;
+  animation: shimmer 1.5s linear infinite;
+}
+```
+
+## Appearing and disappearing with CSS
+
+```css
+dialog {
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 200ms, transform 200ms, overlay 200ms allow-discrete, display 200ms allow-discrete;
+}
+dialog[open] {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  dialog[open] { opacity: 0; transform: scale(0.96); }
+}
+```
+
+`@starting-style` gives the values to start from when an element appears. `allow-discrete` keeps it visible until the closing animation is over. In a browser without them, the dialog simply opens at once.
+
+**Height to `auto`**: animate a grid row from `0fr` to `1fr`, with `overflow: hidden` on the content.
+
+## View transitions
+
+The browser takes a picture of the old and the new state and animates between them:
+
+```js
+function openProduct(id) {
+  if (!document.startViewTransition) return navigate(`/products/${id}`);
+  document.startViewTransition(() => flushSync(() => navigate(`/products/${id}`)));
+}
+```
+
+```css
+.product-image { view-transition-name: product-image; }   /* unique on the page: it "flies" to its new place */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 200ms; }
+```
+
+React has a component for it since 19.3. It animates what is inside when it appears, disappears or changes during a **transition**, and needs no `flushSync`:
+
+```jsx
+import { startTransition, ViewTransition } from "react";
+
+<ViewTransition name={`product-${product.id}`}>
+  <img src={product.image} alt={product.name} />
+</ViewTransition>
+
+<button onClick={() => startTransition(() => setView("details"))}>Details</button>
+```
+
+React Router has `<Link viewTransition>`. World 24 lets you try the component.
+
+## Motion (formerly Framer Motion)
+
+For gestures, springs, and elements that animate while they **leave**, which React alone cannot do because it removes them at once:
+
+```jsx
+import { AnimatePresence, motion } from "motion/react";
+
+<ul>
+  <AnimatePresence>
+    {items.map((item) => (
+      <motion.li
+        key={item.id}
+        layout
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, x: -40 }}
+      >
+        {item.name}
+      </motion.li>
+    ))}
+  </AnimatePresence>
+</ul>
+```
+
+- `layout` lets the remaining rows glide to their new place. Behind it is the **FLIP** technique: measure before and after, move back with `transform`, then animate to zero.
+- `<MotionConfig reducedMotion="user">` around the app respects the system setting.
+- In Next.js the component that uses it needs `"use client"`.
+- For a fade or a hover effect, CSS is enough and adds nothing to the bundle.
+
+## Scrolling
+
+```css
+@supports (animation-timeline: scroll()) {
+  .progress { animation: grow linear; animation-timeline: scroll(); transform-origin: left; }
+  @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+}
+```
+
+No JavaScript, no jerking. Do not take over scrolling itself ("scroll-jacking"): people expect it to feel as it does everywhere else.
+
+## Other tools
+
+**GSAP** for long, exact sequences. **Lottie** or **Rive** for animations made by designers. **AutoAnimate** adds simple list animations with one line. `element.animate(…)`, the Web Animations API, is built into every browser.
+
+## When it is not smooth
+
+At 60 frames per second there are 16 ms for each frame. Record it in the **Performance** panel: green for paint, purple for layout, yellow for scripts. Usually the cause is a layout property, a huge blurred shadow, or React rendering in every frame. Values that change with each pointer move belong in a ref or a CSS variable, not in state.

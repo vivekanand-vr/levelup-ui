@@ -90,8 +90,10 @@ describe("an old save", () => {
     const w15 = WORLDS.find((w) => w.id === 15);
     expect(w14 && isWorldUnlocked(WORLDS, w14, oldSave, false)).toBe(true);
     expect(w15 && isWorldUnlocked(WORLDS, w15, oldSave, false)).toBe(false);
-    // the optional worlds open with World 13 too
-    for (const w of WORLDS.filter((x) => x.optional)) expect(isWorldUnlocked(WORLDS, w, oldSave, false), `optional world ${w.id}`).toBe(true);
+    // an optional world opens like the required world after it: those up to World 13 are open, those deeper in the course are not yet
+    for (const w of WORLDS.filter((x) => x.optional)) {
+      expect(isWorldUnlocked(WORLDS, w, oldSave, false), `optional world ${w.id}`).toBe((w.order ?? w.id) < 14);
+    }
   });
 
   it("keeps the old save's solved challenges, which all still exist", () => {

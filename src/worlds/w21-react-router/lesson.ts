@@ -1,6 +1,6 @@
 export const lesson: string = `
 <p>So far the whole app has been one page. A real app has many: a catalogue, a product page, a cart, a checkout. In a <b>single-page app</b> the browser loads the page once, and a <b>router</b> changes what is shown when the URL changes, without asking the server for a new page.
-<b>React Router</b> is the most used router for React. In World 17 you used the file-based router of Next.js (a file is a route); React Router is the same idea written as <b>code</b>: you describe the routes as data and the router renders the match.</p>
+<b>React Router</b> is the most used router for React. Next.js, later on the map (World 17), has a file-based router where a file is a route; React Router is the same idea written as <b>code</b>: you describe the routes as data and the router renders the match.</p>
 <div class="info">The sandbox has no address bar, so this world uses <b>memory routers</b>, which keep the URL in memory. In a real browser app you would swap <code>createMemoryRouter</code> for <code>createBrowserRouter</code>; everything else is the same.</div>
 
 <h2>1. Routes and links</h2>

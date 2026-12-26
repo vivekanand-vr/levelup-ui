@@ -11,7 +11,6 @@ and the tests check it the way a user would. This lesson is about <b>how to appr
 <li><b>Decide how data flows.</b> Data goes <i>down</i> as props; changes go <i>up</i> as callbacks (<code>onCategoryChange</code>). If many distant components need the same data (the cart, the signed-in user), use context.</li>
 <li><b>List the effects.</b> Anything that talks to the outside world: fetching, timers, <code>localStorage</code>, document listeners. Each one needs a cleanup.</li>
 </ol>
-<pre class="norun"></pre>
 <div data-example="tree"></div>
 
 <h2>2. Organise the files</h2>
@@ -63,16 +62,16 @@ and the tests check it the way a user would. This lesson is about <b>how to appr
 and a custom hook that throws when the context is missing give every component a fully typed, non-null value.</p></div>
 
 <h2>7. Next steps: beyond the playground</h2>
-<p>These bosses use plain React on purpose. In real projects you'll usually add a few well-known tools. None of them are available in this playground, but everything you practise here carries over.</p>
+<p>These bosses use plain React on purpose. In real projects you'll usually add a few well-known tools. The worlds after this one teach most of them, and everything you practise here carries over.</p>
 <table>
-<tr><th>Need</th><th>Common choice</th><th>What it replaces from these worlds</th></tr>
-<tr><td>Project setup</td><td><b>Vite</b> (<code>npm create vite@latest</code>) or <b>Next.js</b> (<code>npx create-next-app</code>)</td><td>This playground's in-browser compiler</td></tr>
-<tr><td>Pages and URLs</td><td><b>React Router</b> or the Next.js app router</td><td>Showing views with state and conditions</td></tr>
-<tr><td>Server data</td><td><b>TanStack Query</b></td><td>Hand-written loading/error/race-condition effects</td></tr>
-<tr><td>Global client state</td><td><b>Zustand</b> or Redux Toolkit</td><td>Context + <code>useReducer</code> stores</td></tr>
-<tr><td>Forms</td><td><b>React Hook Form</b> + <b>Zod</b> for validation</td><td>Controlled inputs and manual validation</td></tr>
-<tr><td>Tests</td><td><b>Vitest</b> + <b>Testing Library</b></td><td>The tests that grade these challenges (same library!)</td></tr>
-<tr><td>Styling</td><td><b>Tailwind CSS</b> (as here), plus a component kit such as shadcn/ui</td><td>Hand-built buttons and dialogs</td></tr>
+<tr><th>Need</th><th>Common choice</th><th>What it replaces from these worlds</th><th>Learn it in</th></tr>
+<tr><td>Project setup</td><td><b>Vite</b> (<code>npm create vite@latest</code>) or <b>Next.js</b> (<code>npx create-next-app</code>)</td><td>This playground's in-browser compiler</td><td><a href="#/handbook/tooling">Handbook</a></td></tr>
+<tr><td>Pages and URLs</td><td><b>React Router</b> or the Next.js app router</td><td>Showing views with state and conditions</td><td>Worlds 21, 17</td></tr>
+<tr><td>Server data</td><td><b>TanStack Query</b> or RTK Query</td><td>Hand-written loading/error/race-condition effects</td><td>Worlds 22, 15</td></tr>
+<tr><td>Global client state</td><td><b>Zustand</b> or Redux Toolkit</td><td>Context + <code>useReducer</code> stores</td><td>Worlds 23, 14</td></tr>
+<tr><td>Forms</td><td><b>React Hook Form</b> + <b>Zod</b> for validation</td><td>Controlled inputs and manual validation</td><td>World 26</td></tr>
+<tr><td>Tests</td><td><b>Vitest</b> + <b>Testing Library</b></td><td>The tests that grade these challenges (same library!)</td><td>World 25</td></tr>
+<tr><td>Styling</td><td><b>Tailwind CSS</b> (as here), plus a component kit such as shadcn/ui</td><td>Hand-built buttons and dialogs</td><td>World 16</td></tr>
 </table>
 <div class="tip">Learn these after you're comfortable with the plain-React versions. Each library is much easier to use when you know the problem it solves.</div>
 `;

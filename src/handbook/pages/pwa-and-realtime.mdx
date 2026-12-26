@@ -1,0 +1,103 @@
+Two directions beyond "load a page and show it": working **without** a connection, and staying connected **all the time**.
+
+## Getting live data
+
+| Way | Direction | Good for | Remember |
+| --- | --- | --- | --- |
+| **Polling** | Ask every few seconds | Order status, simple dashboards | Stop when the tab is hidden |
+| **Server-sent events** (SSE) | Server → browser | Notifications, prices, AI answers word by word | Plain HTTP, reconnects by itself |
+| **WebSocket** | Both ways | Chat, games, editing together | You handle reconnecting; serverless hosts often do not support it |
+| **WebRTC** | Browser ↔ browser | Video calls | Use a library or service |
+
+Start with polling. It is often enough, and nothing can get stuck.
+
+```js Polling with RTK Query
+const { data } = useGetOrderQuery(id, { pollingInterval: 5000, skipPollingIfUnfocused: true });
+```
+
+```js app/api/orders/[id]/events/route.js
+export async function GET(request, { params }) {
+  const { id } = await params;
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    start(controller) {
+      const send = (data) => controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
+      const stop = orders.subscribe(id, send);
+      request.signal.addEventListener("abort", () => {
+        stop();
+        controller.close();
+      });
+    },
+  });
+  return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" } });
+}
+```
+
+```jsx
+useEffect(() => {
+  const source = new EventSource(`/api/orders/${id}/events`);
+  source.onmessage = (e) => setStatus(JSON.parse(e.data).status);
+  return () => source.close();
+}, [id]);
+```
+
+For a WebSocket, plan for: reconnecting with growing pauses, asking for what was missed meanwhile, messages that arrive twice, a regular ping, and authentication (browsers cannot send your own headers with it; use the cookie or a short-lived ticket). Services such as Pusher, Ably or Supabase Realtime take this over.
+
+**Editing together** needs merging: Yjs and Automerge (CRDTs) let two people change the same document without losing anything.
+
+## Progressive web apps
+
+A website that can be installed and works offline needs HTTPS, a manifest and a service worker.
+
+```json manifest.webmanifest
+{
+  "name": "ShopVerse",
+  "short_name": "ShopVerse",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
+```
+
+A **service worker** is a script between your page and the network. It keeps running rules after the page is closed:
+
+```js sw.js
+const CACHE = "v3";
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/offline.html", "/logo.svg"])));
+});
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))));
+});
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode === "navigate") {
+    event.respondWith(fetch(event.request).catch(() => caches.match("/offline.html")));
+  }
+});
+```
+
+| Strategy | Order | For |
+| --- | --- | --- |
+| Cache first | Cache, then network | Files with a hash in the name, fonts |
+| Network first | Network, then cache | Pages, prices |
+| Stale while revalidate | Cache now, refresh for next time | Avatars, lists |
+
+Write it with **Workbox**, `vite-plugin-pwa` or Serwist rather than by hand. A mistake can keep serving an old version of your site to people for weeks, so always know how to remove it: publish an `sw.js` that calls `self.registration.unregister()`.
+
+## Changing data offline
+
+1. Show the change at once and save it in IndexedDB as an entry in an *outbox*.
+2. When the connection is back, send the entries in order, each with an idempotency key.
+3. Decide about conflicts: the last change wins, merge, or ask the user.
+
+`navigator.onLine === true` only means that there is *some* network. The only proof is a request that succeeds.
+
+## Push notifications
+
+They work through the service worker, with the user's permission. On iPhones, only for installed apps. Ask when it makes sense ("tell me when my order ships"), never on the first visit: a "no" is almost final.

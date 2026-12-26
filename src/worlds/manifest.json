@@ -885,6 +885,54 @@
     ]
   },
   {
+    "id": 24,
+    "title": "React: Deeper APIs",
+    "icon": "wrench",
+    "tagline": "The hooks and components you reach for less often: useId, useSyncExternalStore, useEffectEvent, Activity, flushSync and view transitions.",
+    "keywords": [
+      "useId",
+      "useSyncExternalStore",
+      "useEffectEvent",
+      "Activity",
+      "flushSync",
+      "ViewTransition"
+    ],
+    "order": 12.5,
+    "optional": true,
+    "challenges": [
+      {
+        "id": "w24-01",
+        "title": "Ids that never clash",
+        "difficulty": 1
+      },
+      {
+        "id": "w24-02",
+        "title": "Live stock from outside React",
+        "difficulty": 2
+      },
+      {
+        "id": "w24-03",
+        "title": "Mute without reconnecting",
+        "difficulty": 3
+      },
+      {
+        "id": "w24-04",
+        "title": "Tabs that remember",
+        "difficulty": 2
+      },
+      {
+        "id": "w24-05",
+        "title": "Focus the new row",
+        "difficulty": 2
+      },
+      {
+        "id": "w24-06",
+        "title": "Boss: price watch",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
     "id": 13,
     "title": "Boss Projects",
     "icon": "swords",
@@ -1129,6 +1177,115 @@
     ]
   },
   {
+    "id": 25,
+    "title": "Testing React",
+    "icon": "clipboard-check",
+    "tagline": "Write the tests yourself: Vitest, Testing Library queries, user events, mocks, async UI and hooks. Your tests are checked by breaking the code.",
+    "keywords": [
+      "vitest",
+      "Testing Library",
+      "getByRole",
+      "userEvent",
+      "vi.fn",
+      "findBy",
+      "renderHook",
+      "regression test"
+    ],
+    "order": 13.4,
+    "optional": true,
+    "challenges": [
+      {
+        "id": "w25-01",
+        "title": "Your first test",
+        "difficulty": 1
+      },
+      {
+        "id": "w25-02",
+        "title": "Find it like a user",
+        "difficulty": 2
+      },
+      {
+        "id": "w25-03",
+        "title": "Click and listen",
+        "difficulty": 2
+      },
+      {
+        "id": "w25-04",
+        "title": "Wait for it",
+        "difficulty": 3
+      },
+      {
+        "id": "w25-05",
+        "title": "Survive a refactor",
+        "difficulty": 3
+      },
+      {
+        "id": "w25-06",
+        "title": "Test a hook",
+        "difficulty": 3
+      },
+      {
+        "id": "w25-07",
+        "title": "Boss: the bug report",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 26,
+    "title": "React Hook Form & Zod",
+    "icon": "file-check",
+    "tagline": "Big forms without the pain: register, validation, schemas shared with the server, dynamic lists of fields and errors from the server.",
+    "keywords": [
+      "useForm",
+      "register",
+      "handleSubmit",
+      "zod",
+      "zodResolver",
+      "useFieldArray",
+      "setError"
+    ],
+    "libs": [
+      "react-hook-form",
+      "zod",
+      "@hookform/resolvers"
+    ],
+    "order": 13.5,
+    "optional": true,
+    "challenges": [
+      {
+        "id": "w26-01",
+        "title": "Register and submit",
+        "difficulty": 1
+      },
+      {
+        "id": "w26-02",
+        "title": "A schema for reviews",
+        "difficulty": 2
+      },
+      {
+        "id": "w26-03",
+        "title": "Sign up with a schema",
+        "difficulty": 2
+      },
+      {
+        "id": "w26-04",
+        "title": "Gift list",
+        "difficulty": 3
+      },
+      {
+        "id": "w26-05",
+        "title": "The server says no",
+        "difficulty": 3
+      },
+      {
+        "id": "w26-06",
+        "title": "Boss: checkout",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
     "id": 14,
     "title": "Redux Toolkit",
     "icon": "database",
@@ -1260,6 +1417,76 @@
       {
         "id": "w15-08",
         "title": "BOSS: The product browser",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 27,
+    "title": "Advanced Redux Toolkit",
+    "icon": "workflow",
+    "tagline": "What large Redux apps need: prepared actions, matchers, listeners, cancelled requests, slices loaded on demand and infinite lists.",
+    "keywords": [
+      "prepare",
+      "addMatcher",
+      "createListenerMiddleware",
+      "condition",
+      "abort",
+      "combineSlices",
+      "injectEndpoints",
+      "selectFromResult",
+      "infiniteQuery"
+    ],
+    "libs": [
+      "@reduxjs/toolkit",
+      "react-redux"
+    ],
+    "order": 15.5,
+    "optional": true,
+    "challenges": [
+      {
+        "id": "w27-01",
+        "title": "Prepared notices",
+        "difficulty": 2
+      },
+      {
+        "id": "w27-02",
+        "title": "One loading bar",
+        "difficulty": 2
+      },
+      {
+        "id": "w27-03",
+        "title": "Autosave the cart",
+        "difficulty": 3
+      },
+      {
+        "id": "w27-04",
+        "title": "Don't ask twice",
+        "difficulty": 2
+      },
+      {
+        "id": "w27-05",
+        "title": "Cancel the old search",
+        "difficulty": 3
+      },
+      {
+        "id": "w27-06",
+        "title": "A slice on demand",
+        "difficulty": 3
+      },
+      {
+        "id": "w27-07",
+        "title": "Inject and select",
+        "difficulty": 3
+      },
+      {
+        "id": "w27-08",
+        "title": "Load more",
+        "difficulty": 3
+      },
+      {
+        "id": "w27-09",
+        "title": "Boss: undo",
         "difficulty": 4
       }
     ]
@@ -1521,6 +1748,65 @@
       {
         "id": "w19-08",
         "title": "BOSS: Checkout",
+        "difficulty": 4
+      }
+    ]
+  },
+  {
+    "id": 28,
+    "title": "Next.js: Full Stack",
+    "icon": "server",
+    "tagline": "The server side of Next.js: an API with route handlers, cookies, a proxy that guards pages, cached data, parallel routes and a modal with its own URL.",
+    "keywords": [
+      "route.js",
+      "NextResponse",
+      "cookies()",
+      "proxy.js",
+      "\"use cache\"",
+      "cacheTag",
+      "updateTag",
+      "@slot",
+      "intercepting routes"
+    ],
+    "libs": [
+      "zod"
+    ],
+    "order": 19.5,
+    "optional": true,
+    "challenges": [
+      {
+        "id": "w28-01",
+        "title": "A product API",
+        "difficulty": 2
+      },
+      {
+        "id": "w28-02",
+        "title": "Post a review",
+        "difficulty": 3
+      },
+      {
+        "id": "w28-03",
+        "title": "Remember the view",
+        "difficulty": 2
+      },
+      {
+        "id": "w28-04",
+        "title": "Guard the account",
+        "difficulty": 3
+      },
+      {
+        "id": "w28-05",
+        "title": "Cache the reviews",
+        "difficulty": 3
+      },
+      {
+        "id": "w28-06",
+        "title": "Dashboard slots",
+        "difficulty": 3
+      },
+      {
+        "id": "w28-07",
+        "title": "Boss: quick view",
         "difficulty": 4
       }
     ]

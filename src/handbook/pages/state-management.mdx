@@ -1,0 +1,68 @@
+Ask *what kind* of state it is before you ask which library. Most state needs none.
+
+## Five kinds of state
+
+| Kind | Example | Where it belongs |
+| --- | --- | --- |
+| **Local UI** | Is this menu open? | `useState` in the component |
+| **Shared UI** | The current tab, for two siblings | Their closest common parent |
+| **URL** | Filters, page, search text | The address bar |
+| **Server data** | Products, orders | TanStack Query, RTK Query, Server Components |
+| **Global client** | Cart, theme, editor document | Context, Zustand or Redux |
+
+The most common mistake is keeping **server data** in a global store by hand. It is not your state: it is a copy that gets old. A query library handles caching, loading flags, duplicates, retries and refreshing.
+
+## Decision guide
+
+1. Can it be **computed** from something you already have? Then it is not state.
+2. Does one component need it? `useState`. Complicated rules? `useReducer`.
+3. Should a reload or a shared link keep it? The URL.
+4. Does it come from a server? A query library, or a Server Component.
+5. Needed far apart, changes rarely (theme, language, signed-in user)? Context.
+6. Needed far apart, changes often? A store.
+
+## The stores compared
+
+| | Context | Zustand | Redux Toolkit | Jotai |
+| --- | --- | --- | --- | --- |
+| Model | A value passed down | One or more stores with functions | One store, actions, reducers | Many small atoms |
+| Extra code | None | Very little | Some | Little |
+| Renders | **All** consumers on any change | Those whose selection changed | Those whose selection changed | Those that use the atom |
+| DevTools, history of actions | No | Through middleware | Excellent | Some |
+| Side effects | Yours | In the actions | Thunks, listeners, RTK Query | In atoms |
+| Fits | Rarely changing values | Small to medium apps | Large apps and teams, complex flows | Many independent, derived values |
+
+MobX (observable objects) and XState (state machines) are the other names you will meet. XState is excellent for flows with strict steps, such as a payment.
+
+## The same cart
+
+```js Zustand
+const useCart = create((set) => ({
+  items: [],
+  add: (item) => set((s) => ({ items: [...s.items, item] })),
+}));
+const count = useCart((s) => s.items.length);
+```
+
+```js Redux Toolkit
+const cartSlice = createSlice({
+  name: "cart",
+  initialState: { items: [] },
+  reducers: { itemAdded: (state, { payload }) => void state.items.push(payload) },
+});
+const count = useSelector((s) => s.cart.items.length);
+dispatch(itemAdded(item));
+```
+
+## Rules that hold for every tool
+
+- **One source of truth.** Never the same fact in two places, such as `items` and `itemCount`.
+- **Store the smallest thing**: `selectedId`, not a copy of the selected product.
+- **No impossible states**: `status: "loading" | "ready" | "failed"` instead of three booleans.
+- **Select narrowly**: `useCart((s) => s.items.length)`, not the whole store.
+- **Normalise** larger lists with relations: `{ ids, entities }`.
+- **In Next.js, one store per request.** A module-level store on the server would be shared by all visitors. Create it in a client provider.
+
+## Forms are special
+
+A form in progress is local state. Do not send each key press through a global store. Use uncontrolled inputs, React Hook Form (World 26) or a form action.

@@ -82,10 +82,10 @@ export default function Loading() {
 
 // app/products/[id]/error.jsx: must be a Client Component
 "use client";
-export default function Error({ error, reset }) {
+export default function Error({ error, retry }) {
   return (
     <div role="alert">
-      {error.message} <button onClick={() => reset()}>Try again</button>
+      {error.message} <button onClick={() => retry()}>Try again</button>
     </div>
   );
 }`,

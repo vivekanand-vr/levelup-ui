@@ -1,0 +1,90 @@
+**Internationalization** (i18n) prepares an app for many languages and regions. **Localization** (l10n) adds one. The first is far cheaper at the start than later.
+
+## The browser can format
+
+```js
+const price = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
+price.format(1299.5);                                                    // 1.299,50 €
+
+new Intl.NumberFormat("en-IN").format(1234567);                          // 12,34,567
+new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(date);  // 5 Mar 2026
+new Intl.RelativeTimeFormat("en", { numeric: "auto" }).format(-1, "day"); // yesterday
+new Intl.ListFormat("en").format(["red", "blue", "green"]);              // red, blue, and green
+names.toSorted(new Intl.Collator("sv").compare);                         // ä after z in Swedish
+```
+
+Create a formatter once and reuse it. **Language and currency are separate**: a German reader may pay in dollars. Never change the currency because the language changed.
+
+## Texts
+
+```json messages/en.json
+{
+  "cart": {
+    "title": "Your cart",
+    "items": "{count, plural, =0 {Your cart is empty} one {# item} other {# items}}",
+    "greeting": "Hello, {name}!"
+  }
+}
+```
+
+```jsx
+import { useTranslations } from "next-intl";
+
+export function CartTitle({ count }) {
+  const t = useTranslations("cart");
+  return <h1>{t("items", { count })}</h1>;
+}
+```
+
+- **Never build sentences from pieces**: `"You have " + n + " items"` cannot be translated, because the order of words differs.
+- **Plurals** are more than "one" and "many": Arabic has six forms, Polish four, Japanese one. The ICU format above handles it.
+- Keys say what the text is for (`cart.checkoutButton`), not what it says.
+- Give translators context: a picture, or a comment. Is "Book" a thing or an action?
+
+Libraries: **next-intl** (Next.js), **react-i18next** (everywhere), **FormatJS**, **Lingui**.
+
+## Language in the URL
+
+`shopverse.example/de/products` can be shared, cached and found by search engines. A language only in a cookie cannot.
+
+```js proxy.js
+const LOCALES = ["en", "de", "ar"];
+
+export function proxy(request) {
+  const { pathname } = request.nextUrl;
+  if (LOCALES.some((l) => pathname === `/${l}` || pathname.startsWith(`/${l}/`))) return;
+  const locale = request.cookies.get("locale")?.value ?? matchLocale(request.headers.get("accept-language"), LOCALES);
+  return NextResponse.redirect(new URL(`/${locale}${pathname}`, request.url));
+}
+```
+
+```jsx app/[lang]/layout.jsx
+export default async function Layout({ children, params }) {
+  const { lang } = await params;
+  return (
+    <html lang={lang} dir={lang === "ar" ? "rtl" : "ltr"}>
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+Tell search engines about the versions with `alternates.languages` in the metadata. Always offer a visible switch, with each language in its own words (*Deutsch*, not "German"). Flags stand for countries, not languages.
+
+## Right to left
+
+Arabic, Hebrew, Persian and Urdu mirror the layout. With `dir="rtl"`, flex and grid turn around by themselves. Use logical classes (`ms-4`, `pe-2`, `text-start`), and mirror arrows, but not logos, numbers or play buttons.
+
+## Dates and time zones
+
+- Store and send **UTC** as ISO text: `2026-03-05T14:30:00Z`. Convert when you show it.
+- A birthday has no time and no zone: `"1990-05-17"`. `new Date("1990-05-17")` is midnight UTC, which is the day before in New York.
+- An appointment needs the zone's **name** (`Europe/Berlin`), because the offset changes in summer.
+- `Temporal`, the new date API, solves most of this. Check browser support, or use a polyfill or `date-fns`.
+- The server does not know the visitor's zone. Formatting on both sides causes hydration errors: format in one place, with a fixed `timeZone`.
+
+## Layout
+
+German is about 30% longer than English; Finnish has long words. No fixed widths on buttons, no text inside images. Test with a *pseudo-language*, `[!!! Àðð ţö çåŕţ !!!]`: every text that is still plain was forgotten, and what is cut off is too narrow.
+
+Names, addresses and phone numbers differ too. One "Full name" field works everywhere; "First name" and "Last name" do not. Not every country has postcodes.

@@ -75,12 +75,14 @@ export const lesson: string = `
 <div data-example="metadata"></div>
 
 <h2>11. Server Components and Server Actions (concepts)</h2>
-<p>Frameworks such as Next.js add two features that need a server, so they can't run in this playground:</p>
+<p>Frameworks such as Next.js add two features that need a server. You will practise both in Worlds 18 and 19, which run in a Next.js simulator; for now, know what they are:</p>
 <ul>
 <li><b>Server Components</b> run only on the server. They can read the database directly and send finished UI to the browser with no JavaScript for themselves. Files are server components by default; <code>"use client"</code> at the top of a file marks interactive components (state, effects, event handlers).</li>
 <li><b>Server Actions</b> are async functions marked <code>"use server"</code>. You pass them to <code>&lt;form action&gt;</code> or call them from client components, and the framework turns the call into a network request. Everything you learned about Actions above applies to them.</li>
 </ul>
 <div data-example="server"></div>
+
+<div class="info"><b>There is more.</b> React 19.2 and later also added <code>&lt;Activity&gt;</code>, <code>useEffectEvent</code> and <code>&lt;ViewTransition&gt;</code>. World 24 (optional) practises them, together with <code>useId</code> and <code>useSyncExternalStore</code>.</div>
 
 <h2>12. Upgrading older code</h2>
 <table>

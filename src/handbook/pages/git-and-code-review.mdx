@@ -1,0 +1,99 @@
+Git records how the code came to be. Good habits here make you a colleague people like to work with.
+
+## The daily routine
+
+```bash
+git switch main && git pull
+git switch -c feat/undo-remove          # a new branch
+# … work …
+git add -p                              # choose what goes in, piece by piece
+git commit -m "feat(cart): offer undo after removing a line"
+git push -u origin feat/undo-remove     # then open a pull request
+```
+
+## Commits
+
+One commit is one change that makes sense alone. The message says **why**; the difference shows what.
+
+```text
+fix(checkout): keep the cart when the payment fails
+
+The cart was cleared before the request was sent, so customers
+lost it when their card was declined. Clear it after success.
+
+Closes #412
+```
+
+The first line is an order ("add", "fix"), under about 70 characters. `feat:`, `fix:`, `refactor:`, `test:`, `docs:` and `chore:` are *Conventional Commits*: tools can make version numbers and a changelog from them.
+
+## Merge or rebase
+
+| | Result | Use |
+| --- | --- | --- |
+| **Merge** | A commit that joins two histories | Shared branches |
+| **Rebase** | Your commits again, on top of the newest `main` | Your own branch before review |
+| **Squash and merge** | The whole pull request as one commit | A common team setting |
+
+```bash
+git fetch origin
+git rebase origin/main
+git push --force-with-lease             # refuses if someone else pushed in the meantime
+```
+
+Never rebase a branch that others are working on.
+
+## Conflicts
+
+```text
+<<<<<<< HEAD
+const tax = 0.19;
+=======
+const tax = getTax(country);
+>>>>>>> feat/tax-by-country
+```
+
+Do not simply choose a side. Find out what each change wanted, write code that does both, delete the markers, and run the tests. Small branches that live for a day or two have few conflicts.
+
+## Getting out of trouble
+
+| Situation | Command |
+| --- | --- |
+| Forgot a file in the last commit (not pushed) | `git add file && git commit --amend --no-edit` |
+| Undo the last commit, keep the changes | `git reset --soft HEAD~1` |
+| Undo a commit that is already public | `git revert <commit>` |
+| Put work aside | `git stash -u`, later `git stash pop` |
+| "I have lost a commit" | `git reflog`: almost nothing is really gone |
+| Which commit broke it? | `git bisect start`, then `good` and `bad` |
+| Who wrote this, and why? | `git log -L :functionName:file.ts`, `git blame` |
+
+A secret that was pushed is no longer secret. Replace it at the provider first; cleaning the history comes second.
+
+## Pull requests people like to review
+
+- **Small.** Under about 400 changed lines. Split the refactoring from the feature.
+- The description says what, why, and how to try it. Pictures or a short video for UI changes.
+- Read your own changes first. You will find half of the comments yourself.
+- All checks are green before you ask anyone.
+
+```text
+## What
+Removing a cart line now shows "Undo" for 6 seconds.
+
+## Why
+Support gets about 20 requests a week about lines removed by mistake (#398).
+
+## How to test
+1. Add two products, open the cart, remove one.
+2. Press Undo: the line is back in the same place with its quantity.
+```
+
+## Reviewing
+
+Look in this order: does it solve the right problem? Is it correct at the edges (empty, slow, failed, twice)? Can the next person understand it? Are there tests? Style belongs to the formatter.
+
+- Ask instead of ordering: "What happens if the list is empty here?"
+- Say how important it is: "**nit:**" for taste, "**blocking:**" for real problems.
+- Mention what is good.
+- Answer within a day. A waiting pull request is a waiting colleague.
+
+As the author: a comment is about the code, not about you. If a reviewer did not understand something, the next reader will not either, so improve the code instead of only explaining it in the chat.

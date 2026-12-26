@@ -1,6 +1,6 @@
 export const lesson: string = `
-<p>In World 8 the ShopVerse cart lived in a context with <code>useReducer</code>, and in World 14 in a Redux Toolkit store.
-<b>Zustand</b> (German for "state") is the smallest of the three: a store is a function call, and a component reads it through a hook. There is no Provider, no action type and no reducer. This world builds the cart a third time, with about a fifth of the code.</p>
+<p>In World 8 the ShopVerse cart lived in a context with <code>useReducer</code>, and World 14, later on the map, moves it to a Redux Toolkit store.
+<b>Zustand</b> (German for "state") is the smallest of the three ways: a store is a function call, and a component reads it through a hook. There is no Provider, no action type and no reducer. This world builds the cart with a fraction of the code.</p>
 
 <div class="info"><b>New library.</b> This world imports <code>zustand</code> (version 5), which is downloaded the first time you open it. Its modules are <code>zustand</code>, <code>zustand/middleware</code>, <code>zustand/shallow</code> and <code>zustand/vanilla</code>.</div>
 

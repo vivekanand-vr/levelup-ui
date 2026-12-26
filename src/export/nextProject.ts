@@ -99,7 +99,12 @@ export function buildNextProject(files: Files, { ts, libs = [], name, title }: E
       2,
     ) + "\n",
   );
-  out.set("next.config.mjs", `/** @type {import("next").NextConfig} */\nconst nextConfig = {};\n\nexport default nextConfig;\n`);
+  // "use cache" needs Cache Components. Without the directive the project keeps the simpler default the lessons describe.
+  const cached = [...out.values()].some((content) => /^\s*["']use cache(: (private|remote))?["']/m.test(content));
+  out.set(
+    "next.config.mjs",
+    `/** @type {import("next").NextConfig} */\nconst nextConfig = {${cached ? "\n  cacheComponents: true,\n  partialPrefetching: true,\n" : ""}};\n\nexport default nextConfig;\n`,
+  );
   out.set("postcss.config.mjs", `const config = {\n  plugins: { "@tailwindcss/postcss": {} },\n};\n\nexport default config;\n`);
 
   // Path aliases: "@/x" is the project root (as in the sandbox), "shopverse" is lib/shopverse

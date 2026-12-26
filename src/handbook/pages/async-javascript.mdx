@@ -1,0 +1,116 @@
+JavaScript runs one thing at a time. Waiting for a server, a timer or a click happens outside your code, and the result comes back through the **event loop**.
+
+## The event loop
+
+```js
+console.log("1");
+setTimeout(() => console.log("4"), 0);          // a task
+Promise.resolve().then(() => console.log("3")); // a microtask
+console.log("2");
+// 1 2 3 4
+```
+
+1. The current code runs until it is finished. Nothing interrupts it.
+2. Then **all microtasks** run: promise callbacks and code after `await`.
+3. The browser may draw a new frame.
+4. Then the next **task**: a timer, a click, a message.
+
+A loop that takes 300 ms blocks clicks, typing and animation for 300 ms. Split long work up, or move it to a Web Worker.
+
+## Promises and await
+
+```js
+async function loadProduct(id) {
+  const res = await fetch(`/api/products/${id}`);
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);  // fetch only rejects without a connection
+  return res.json();
+}
+
+try {
+  const product = await loadProduct(7);
+} catch (error) {
+  // no connection, a bad status, or a body that is not JSON
+}
+```
+
+An `async` function always returns a promise. If you call one without `await` or `.catch`, its errors become *unhandled rejections*.
+
+## One after another, or together
+
+```js
+// 600 ms: the second waits for the first, for no reason
+const user = await getUser();
+const orders = await getOrders();
+
+// 300 ms
+const [me, myOrders] = await Promise.all([getUser(), getOrders()]);
+```
+
+| Function | Finishes when | Use for |
+| --- | --- | --- |
+| `Promise.all` | All succeed, or the first one fails | Everything is needed |
+| `Promise.allSettled` | All are done; gives each result or error | Parts may fail |
+| `Promise.any` | The first one succeeds | Several mirrors |
+| `Promise.race` | The first one finishes, well or badly | Timeouts |
+
+`array.forEach(async …)` does not wait for anything. Use `for (const x of list) await …` for one after another, or `await Promise.all(list.map(async …))` for all together.
+
+## Cancelling
+
+```js
+const controller = new AbortController();
+fetch("/api/search?q=phone", { signal: controller.signal });
+controller.abort();                                        // the promise rejects with an AbortError
+
+fetch("/api/slow", { signal: AbortSignal.timeout(5000) }); // give up after 5 seconds
+button.addEventListener("click", onClick, { signal: controller.signal }); // removes the listener as well
+```
+
+## Race conditions
+
+The user opens product 1, then product 2. If the answer for 1 is slower, it arrives last and overwrites 2. Every effect that loads data needs protection against this:
+
+```jsx
+useEffect(() => {
+  const controller = new AbortController();
+  loadProduct(id, controller.signal)
+    .then(setProduct)
+    .catch((error) => {
+      if (error.name !== "AbortError") setError(error);
+    });
+  return () => controller.abort();
+}, [id]);
+```
+
+TanStack Query, RTK Query and Server Components handle this for you, which is a good reason to use them.
+
+## Debounce and throttle
+
+**Debounce** waits until it has been quiet: a search box that asks the server 300 ms after the last key. **Throttle** runs at most once per interval: a scroll position saved every 200 ms.
+
+```js
+function debounce(fn, ms) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), ms);
+  };
+}
+```
+
+## Retry with backoff
+
+```js
+async function retry(fn, attempts = 3) {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (i === attempts - 1) throw error;
+      await new Promise((r) => setTimeout(r, 2 ** i * 500 + Math.random() * 200));  // 0.5 s, 1 s, 2 s
+    }
+  }
+}
+```
+
+Retry only what is safe to repeat: reading, or writing with an idempotency key. The random part keeps thousands of clients from retrying at the same moment.

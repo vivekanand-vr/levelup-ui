@@ -1,0 +1,124 @@
+TypeScript is JavaScript plus a check before the code runs. Most frontend jobs expect it. In LevelUp, switch any challenge to **TS** in the top bar to practise.
+
+## Describing data
+
+```ts
+type Category = "Audio" | "Phones" | "Home";     // one of these strings
+
+interface Product {
+  id: number;
+  name: string;
+  category: Category;
+  tags: string[];
+  discount?: number;                             // may be missing
+  readonly sku: string;                          // may not be reassigned
+}
+
+const prices: Record<string, number> = { bass: 149 };
+const pair: [string, number] = ["bass", 149];    // a tuple
+function format(price: number, currency = "USD"): string {
+  return `${price} ${currency}`;
+}
+```
+
+`interface` or `type`? Both describe objects. `type` can also name unions and other types; an `interface` can be extended and is merged when declared twice. Pick one for objects and stay with it.
+
+Let TypeScript **infer** what it can: `const count = 0` needs no annotation. Write types for function parameters, exported functions and empty starting values.
+
+## Unions and narrowing
+
+```ts
+type Result =
+  | { status: "loading" }
+  | { status: "ready"; product: Product }
+  | { status: "failed"; message: string };
+
+function show(result: Result): string {
+  switch (result.status) {
+    case "loading":
+      return "Loading…";
+    case "ready":
+      return result.product.name;   // here TypeScript knows that product exists
+    case "failed":
+      return result.message;
+    default:
+      return result satisfies never;   // an error here when someone adds a new status
+  }
+}
+```
+
+This is a **discriminated union**, the most useful pattern in frontend TypeScript. Compare it with `{ loading: boolean; product?: Product; error?: string }`, which also allows "loading, with a product and an error".
+
+Other ways to narrow: `typeof x === "string"`, `x instanceof Error`, `"message" in x`, `Array.isArray(x)`, and `if (product)` for `undefined`.
+
+## any, unknown, never
+
+| Type | Meaning |
+| --- | --- |
+| `any` | Checking is off, and it spreads. Avoid it |
+| `unknown` | Could be anything: check before you use it. Right for data from outside |
+| `never` | Cannot happen |
+
+```ts
+try {
+  await save();
+} catch (error) {                              // error is unknown
+  const message = error instanceof Error ? error.message : "Something went wrong";
+}
+```
+
+## Generics
+
+A generic is a type with a parameter, so that input and output stay connected:
+
+```ts
+function first<T>(list: T[]): T | undefined {
+  return list[0];
+}
+const p = first(products);                     // Product | undefined
+
+function pluck<T, K extends keyof T>(list: T[], key: K): T[K][] {
+  return list.map((item) => item[key]);
+}
+pluck(products, "price");                      // number[]; pluck(products, "prize") is an error
+```
+
+## Everyday utility types
+
+| Type | Gives |
+| --- | --- |
+| `Partial<Product>` | All fields optional: for updates |
+| `Pick<Product, "id" \| "name">` | Only these fields |
+| `Omit<Product, "id">` | All but these: for a new product |
+| `Record<Category, Product[]>` | An object with these keys |
+| `ReturnType<typeof makeStore>` | What a function returns |
+| `Awaited<ReturnType<typeof load>>` | What its promise resolves to |
+| `NonNullable<T>` | Without `null` and `undefined` |
+
+## tsconfig: what matters
+
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "isolatedModules": true,
+    "noEmit": true,
+    "skipLibCheck": true
+  }
+}
+```
+
+- **`strict`** from the first day. Without it, `null` errors are not found.
+- `noUncheckedIndexedAccess` makes `list[0]` possibly `undefined`, which it is.
+- `noEmit`: the bundler (Vite, Next.js) turns TypeScript into JavaScript **without checking types**. Run `tsc --noEmit` in your checks.
+
+<Warn>
+
+Types disappear when the code runs. `as Product` does not convert or check anything. Data from a server, a form or `localStorage` needs a check at run time, for example with Zod.
+
+</Warn>

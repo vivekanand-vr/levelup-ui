@@ -1,0 +1,104 @@
+Every challenge so far was checked by automated tests. In this world you write them. A test is code that uses your component the way a person would and says what should happen. It pays off the first time you change something and the test tells you what you broke, before a customer does.
+
+<Info>
+
+**How your tests are checked.** You edit a `….test.jsx` file. **Run tests** runs it against the correct component, where it must pass, and then against broken versions, where it must fail. A test that can never fail is worthless, and this is how you find out. (Tools such as Stryker do the same in real projects: it is called mutation testing.)
+
+</Info>
+
+## 1. The tools
+
+| Tool | Job |
+| --- | --- |
+| **Vitest** | Finds and runs the test files: `test`, `describe`, `expect`, `vi`. Jest has nearly the same API |
+| **Testing Library** | Renders components and finds elements the way users do |
+| **user-event** | Clicks, types and tabs like a real person |
+| **jsdom** | A browser page simulated in Node.js, so tests are fast |
+
+In a real project you install them with `npm install -D vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom` and run `npx vitest`. The imports in the challenges are the real ones.
+
+## 2. The shape of a test
+
+A good test has three steps: **arrange** (render, prepare data), **act** (click, type) and **assert** (say what must be true).
+
+<Example name="shape" />
+
+- One behaviour per test, and a name that says which: "removes a line when the quantity reaches 0", not "test 3".
+- Plain functions (a price calculation, a reducer, a selector) are the easiest thing to test. Move logic out of components and test it directly.
+
+<Example name="pure" />
+
+## 3. Finding elements
+
+Ask for elements in the way a person perceives them. If a test cannot find a button by its name, a screen-reader user probably cannot either.
+
+| Query | Use it for |
+| --- | --- |
+| `getByRole("button", { name: "Add to cart" })` | Almost everything: buttons, links, headings, checkboxes, dialogs |
+| `getByLabelText("Email")` | Form fields |
+| `getByText("Your cart is empty")` | Text that is not interactive |
+| `getByTestId("chart")` | Last resort, for things with no role or text |
+
+The prefix decides what happens when nothing matches:
+
+| Prefix | Nothing found | Use it to |
+| --- | --- | --- |
+| `getBy` | throws | say that something **is** there |
+| `queryBy` | returns `null` | say that something is **not** there |
+| `findBy` | waits up to 1 second, then throws | wait for something that appears **later** |
+
+Each has an `All` version (`getAllByRole`) that returns an array.
+
+## 4. Events
+
+`userEvent` performs the whole sequence a browser does: focus, key down, input, key up. Every call returns a promise, so **await** it:
+
+<Example name="events" />
+
+## 5. Test behaviour, not implementation
+
+<Example name="behaviour" />
+
+A test should break when the **behaviour** breaks, and only then. If renaming a CSS class or replacing `useState` with `useReducer` makes tests fail, they slow the team down instead of helping. Avoid checking state, class names, the number of renders and the names of internal functions.
+
+## 6. Mock functions
+
+`vi.fn()` creates a function that remembers its calls. Use one for callback props, and to replace things you do not want in a test, such as the network:
+
+<Example name="mocks" />
+
+Mock at the **edge** of your code (the network, the clock, a payment provider), not your own components. For real `fetch` calls, most teams use **MSW** (Mock Service Worker), which answers requests at the network level, so the code under test stays exactly as in production.
+
+## 7. Async UI
+
+Data arrives later, so wait for its **result**, never for a fixed time:
+
+<Example name="async" />
+
+<Warn>
+
+`await sleep(500)` makes a test slow *and* unreliable. `findBy…` continues the moment the element appears.
+
+</Warn>
+
+## 8. Hooks
+
+Test a hook through a component that uses it. For a reusable hook with many cases, `renderHook` calls it for you; `result.current` is its latest return value, and updates go inside `act`:
+
+<Example name="hook" />
+
+## 9. What should you test?
+
+- **Many tests of components and small features**, like the ones here: fast, and close to what users do.
+- **Some unit tests** for tricky pure logic: totals, dates, parsing.
+- **A few end-to-end tests** in a real browser (Playwright) for the paths that earn money: sign in, search, check out.
+- **For every bug, first a failing test**, then the fix. It proves the fix works, and that the bug cannot come back.
+
+The [Handbook](#/handbook/testing-strategy) covers strategy, MSW and Playwright.
+
+<Quiz
+  question="How do you assert that an error message is NOT shown?"
+  options={["expect(screen.getByRole(\"alert\")).toBeNull()", "expect(screen.queryByRole(\"alert\")).toBeNull()", "expect(await screen.findByRole(\"alert\")).toBeNull()"]}
+  answer={1}
+  explanation="getBy and findBy throw when nothing matches, so the assertion is never reached. queryBy returns null."
+/>

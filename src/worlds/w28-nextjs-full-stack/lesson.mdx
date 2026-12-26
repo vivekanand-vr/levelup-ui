@@ -1,0 +1,107 @@
+Worlds 17 to 19 cover the pages of a Next.js app. This world covers the server around them: an API, cookies, a check in front of your pages, cached data, and two routing features for dashboards and modals.
+
+<Info>
+
+**The simulator again.** Everything here runs in your browser, in a simulation of Next.js 16. Requests, cookies and the cache are pretend, but the files and the code are the ones you write in a real project. Export a challenge to run it with real Next.js.
+
+</Info>
+
+## 1. Route handlers: your own API
+
+A `route.js` file answers requests instead of showing a page. Export one function per HTTP method:
+
+<Example name="route" />
+
+- `request` is a standard `Request` with extras: `request.nextUrl.searchParams`, `request.cookies`. Return a standard `Response`, or `NextResponse` when you need its helpers.
+- `params` is a promise, as in pages.
+- A folder has a `page.js` **or** a `route.js`, not both. Most teams put them under `app/api/`.
+- A method you do not export gets a `405` answer.
+
+Do you need one? **Not for your own pages.** A Server Component reads data directly, and a Server Action changes it. Route handlers are for everyone else: a mobile app, a webhook from a payment provider, a file download, a public API.
+
+| Status | Meaning |
+| --- | --- |
+| `200`, `201` | Fine; created |
+| `400` | The request is wrong: explain how |
+| `401`, `403` | Not signed in; signed in, but not allowed |
+| `404`, `405` | No such thing; wrong method |
+| `500` | Our fault. Log it, and tell the client nothing about the inside |
+
+## 2. Never trust a request
+
+TypeScript types and the form in the browser prove nothing about what arrives. Validate every body, every search parameter and every Server Action argument on the server. With Zod:
+
+<Example name="validate" />
+
+## 3. Cookies
+
+`cookies()` from `next/headers` reads the visitor's cookies in any server code. You can **write** them only in Server Actions, route handlers and the proxy, because a page that is already being sent cannot change its headers:
+
+<Example name="cookies" />
+
+| Option | Why |
+| --- | --- |
+| `httpOnly: true` | JavaScript in the browser cannot read it. A must for sessions |
+| `secure: true` | Only sent over HTTPS |
+| `sameSite: "lax"` | Not sent with form posts from other sites |
+| `maxAge` | Seconds until it expires. Without it, the browser may drop it when it closes |
+
+A preference in a cookie (theme, currency, list or grid) is known to the server, so the **first** HTML is already right. With `localStorage` the page would flash and change.
+
+## 4. proxy.js: before the page
+
+`proxy.js`, next to `app/`, runs before a request reaches a route. It can redirect, rewrite, or set headers. (Before Next.js 16 it was called `middleware.js`; you will see that name in most existing projects.)
+
+<Example name="proxy" />
+
+<Warn>
+
+**The proxy is not your security.** Use it for a quick check, "is there a session cookie at all?", so that visitors land on the sign-in page. A cookie can be forged, and one mistake in `matcher` leaves a page open. Check the session again **where the data is read**, in a function every page and action uses. That is called a data access layer.
+
+</Warn>
+
+## 5. Caching with "use cache"
+
+By default a Server Component runs for each request. Mark a function that gives the same answer to everyone, and Next.js keeps its result:
+
+<Example name="cache" />
+
+- The **arguments** are part of the key: `getProduct(1)` and `getProduct(2)` are cached separately.
+- `cacheLife("minutes" | "hours" | "days" …)` says how long it may be reused; `cacheTag` gives it a name to refresh it by.
+- After a change:
+
+| Call | Effect | Use in |
+| --- | --- | --- |
+| `updateTag("products")` | The next read waits for fresh data, so users see their own change | Server Actions |
+| `revalidateTag("products", "max")` | The old value is served once more while the new one loads | Actions and route handlers (a webhook from a CMS) |
+| `revalidatePath("/products")` | Refreshes everything on a page | Actions and route handlers |
+
+- A cached function cannot read cookies or headers: its result is shared by all visitors. Read them outside and pass what you need as an argument.
+
+It needs `cacheComponents: true` in `next.config`, which new projects have. The [Handbook page on caching](#/handbook/next-caching) explains the older `fetch` options and how the pieces fit together.
+
+## 6. Parallel routes
+
+A folder named `@something` is a **slot**. The layout next to it gets the slot as a prop, and each slot loads and fails on its own:
+
+<Example name="slots" />
+
+Slots are not part of the URL. When a slot has no page for the current URL, a full load uses its `default.js`, so give every slot one, unless all its URLs have a page.
+
+## 7. Intercepting routes: a modal with a URL
+
+Click a photo and it opens in a modal, with a URL you can share. Open that URL directly and you get the full page. Two files answer the same URL:
+
+<Example name="intercept" />
+
+- `(.)products` means "when someone **navigates** to `products` at this level from inside the app, show this instead". `(..)` is one level up and `(...)` starts at `app`. Slots do not count as a level.
+- Closing the modal is `router.back()`.
+
+The Handbook has more on [authentication](#/handbook/next-auth), [advanced routing](#/handbook/next-advanced-routing) and [deployment](#/handbook/next-deployment).
+
+<Quiz
+  question="proxy.js redirects visitors without a session cookie away from /account. Is the account page now safe?"
+  options={["Yes, no request gets past the proxy", "No, the page must check the session itself where it reads the data"]}
+  answer={1}
+  explanation="The proxy only saw that some cookie exists. Whether it is valid, and whose data it may show, is checked next to the data."
+/>

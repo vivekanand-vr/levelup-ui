@@ -1,0 +1,121 @@
+Frontend work is mostly showing and changing data that lives on a server. This page covers the conversation between the two.
+
+## A request and its answer
+
+```http
+POST /api/orders HTTP/1.1
+Host: shopverse.example
+Content-Type: application/json
+Cookie: session=8f3a…
+
+{ "productId": 7, "qty": 2 }
+
+HTTP/1.1 201 Created
+Content-Type: application/json
+Cache-Control: no-store
+
+{ "id": 2001, "status": "processing" }
+```
+
+| Method | Meaning | Safe to repeat? |
+| --- | --- | --- |
+| `GET` | Read. Must not change anything | Yes |
+| `POST` | Create, or start an action | **No**: may create two |
+| `PUT` | Replace | Yes |
+| `PATCH` | Change some fields | Depends |
+| `DELETE` | Remove | Yes |
+
+| Status | Meaning | What the UI does |
+| --- | --- | --- |
+| `200`, `201`, `204` | Fine, created, fine without a body | Show the result |
+| `301`, `308` / `302`, `307` | Moved for good / for now | The browser follows |
+| `304` | Your copy is still good | The browser uses its cache |
+| `400`, `422` | The data is wrong | Show the errors at the fields |
+| `401` | Not signed in | Go to the sign-in page |
+| `403` | Signed in, not allowed | Explain |
+| `404` | Does not exist | Show "not found" |
+| `409` | Conflict: someone else changed it | Reload and compare |
+| `429` | Too many requests | Wait (`Retry-After`) |
+| `5xx` | The server's fault | Offer to try again |
+
+## A small API client
+
+```ts lib/http.ts
+export class HttpError extends Error {
+  constructor(public status: number, public body: unknown) {
+    super(`HTTP ${status}`);
+  }
+}
+
+export async function http<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await fetch(`/api${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init.headers },
+    signal: init.signal ?? AbortSignal.timeout(10_000),
+  });
+  const body = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) throw new HttpError(res.status, body);
+  return body as T;
+}
+```
+
+One place for the base URL, headers, time limit and errors. The `as T` is a promise, not a check: validate important answers with Zod.
+
+## CORS
+
+A page on `https://shop.example` may not read answers from `https://api.other.example` unless that **server** allows it:
+
+```http
+Access-Control-Allow-Origin: https://shop.example
+Access-Control-Allow-Credentials: true
+```
+
+- You cannot fix CORS in the frontend. The other server must send these headers, or your own server must make the request for you.
+- For anything beyond a simple request (JSON bodies, custom headers) the browser asks first with an `OPTIONS` *preflight* request.
+- CORS protects **users**, not your API. Tools like `curl` ignore it.
+
+## HTTP caching
+
+| Header | Effect |
+| --- | --- |
+| `Cache-Control: public, max-age=31536000, immutable` | Keep for a year. For files with a hash in their name |
+| `Cache-Control: no-cache` | Keep, but ask before each use. For HTML |
+| `Cache-Control: no-store` | Never keep. For personal data |
+| `s-maxage=60, stale-while-revalidate=300` | For the CDN: 60 s fresh, then up to 5 more minutes stale while it refreshes |
+| `ETag: "abc"` | A fingerprint. The browser sends it back, and may get a `304` without a body |
+
+Bundlers put a hash in file names (`index-4f9c1.js`), so a new version is a new URL and the old cache does no harm.
+
+## Pagination
+
+| Kind | Request | Good for | Problem |
+| --- | --- | --- | --- |
+| Offset | `?page=3&pageSize=20` | Tables with page numbers | New rows shift the pages; slow for very high pages |
+| Cursor | `?after=2001&limit=20` | Feeds, infinite scroll | No jump to page 7 |
+
+## REST, GraphQL, tRPC
+
+| | You ask for | Fits |
+| --- | --- | --- |
+| **REST** | A resource by its URL | Public APIs, caching, simple needs |
+| **GraphQL** | Exactly the fields you name, over many types at once | Many clients with different needs, rich data |
+| **tRPC**, Server Actions | A function on the server, typed from end to end | One team, TypeScript on both sides |
+
+```js
+const query = `
+  query Product($id: ID!) {
+    product(id: $id) { name price reviews(first: 3) { author text } }
+  }`;
+const { data, errors } = await http("/graphql", { method: "POST", body: JSON.stringify({ query, variables: { id: 7 } }) });
+```
+
+GraphQL normally answers with status 200 even when something failed: always look at `errors`. Apollo Client, urql and Relay add caching.
+
+## Idempotency keys
+
+The network fails after the order was placed, the client retries, and the customer pays twice. Send a unique key with the first attempt and again with each retry; the server remembers it and gives the same answer:
+
+```js
+const key = crypto.randomUUID();   // once per order, not per attempt
+await retry(() => http("/orders", { method: "POST", headers: { "Idempotency-Key": key }, body }));
+```

@@ -39,7 +39,7 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
   const toast = useToast();
 
   const solved = useAppSelector((s) => !!s.progress.solved[challenge.id]);
-  const index = world.challenges.indexOf(challenge);
+  const index = world.challenges.findIndex((c) => c.id === challenge.id);
   const entry = entryOf(challenge, ts);
   const key = draftKey(challenge, ts);
   const names = useMemo(() => testNames(challenge.tests), [challenge]);
@@ -215,6 +215,7 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
           ref={workspace}
           files={project.files}
           entry={entry}
+          openFile={Object.keys(project.files).find((name) => /\.test\.[jt]sx?$/.test(name))}
           libs={world.libs}
           resetKey={project.resetKey}
           onEdit={project.edit}

@@ -1,0 +1,100 @@
+Tests let you change code without fear. World 25 teaches how to write them. This page is about what to test, and at which level.
+
+## Levels
+
+| Level | Checks | Speed | Tool |
+| --- | --- | --- | --- |
+| **Static** | Types, common mistakes | Instantly | TypeScript, ESLint |
+| **Unit** | One function or hook | Milliseconds | Vitest |
+| **Integration** | Several components with store and router; network faked | Tenths of a second | Vitest, Testing Library, MSW |
+| **End-to-end** | The real app in a real browser | Seconds | Playwright |
+
+For frontends, put most effort into **integration** tests: they are close to what users do, and still fast. Add unit tests for tricky logic, and end-to-end tests for the few paths the business depends on.
+
+> The more your tests resemble the way your software is used, the more confidence they can give you.
+> (Kent C. Dodds)
+
+## What to test first
+
+1. What costs money or trust when it breaks: checkout, sign-in, permissions.
+2. Every bug you fix.
+3. The four states of anything that loads: loading, empty, error, full.
+4. Rules with edges: discounts, dates, limits.
+
+Not worth it: that React works, constants, exact markup, third-party libraries.
+
+**Coverage** shows what is certainly *not* tested. It does not show that the rest is tested well: a test without an assertion also gives coverage. Use it to find gaps, not as a target.
+
+## Faking the network with MSW
+
+Mock Service Worker answers requests below `fetch`, so your code, your client and RTK Query all run for real:
+
+```ts test/server.ts
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+
+export const server = setupServer(
+  http.get("/api/products", () => HttpResponse.json([{ id: 7, name: "BassPro", price: 149 }])),
+);
+```
+
+```ts test/setup.ts
+beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
+afterEach(() => server.resetHandlers());
+afterAll(() => server.close());
+```
+
+```tsx
+test("explains when the products cannot be loaded", async () => {
+  server.use(http.get("/api/products", () => new HttpResponse(null, { status: 500 })));
+  render(<ProductList />);
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not load the products");
+});
+```
+
+The same handlers can run in the browser while the real API is not finished yet.
+
+In Node.js, relative URLs need a base address: configure your API client with `http://localhost` in tests.
+
+## Time and randomness
+
+```ts
+vi.useFakeTimers({ shouldAdvanceTime: true });
+vi.setSystemTime(new Date("2026-03-01T10:00:00Z"));
+const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+// …
+vi.useRealTimers();
+```
+
+## Playwright
+
+```ts
+test("sign in", async ({ page }) => {
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("emma@example.com");
+  await page.getByLabel("Password").fill("secret");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Hello, Emma")).toBeVisible();   // waits by itself
+});
+```
+
+- `npx playwright codegen` records clicks as a test. `--ui` lets you step through one.
+- Sign in once in a setup project, save the cookies with `storageState`, and reuse them.
+- Each test creates its own data. Tests that need each other's leftovers fail in strange ways.
+
+**Vitest Browser Mode** runs component tests in a real browser, for things jsdom cannot do: layout, scrolling, drag and drop.
+
+## Other kinds
+
+- **Visual regression**: compare screenshots (Playwright's `toHaveScreenshot`, Chromatic). Good for design systems. Always render on the same operating system.
+- **Accessibility**: `axe` in component or Playwright tests finds perhaps a third of the problems, and costs nothing.
+- **Contract tests**: check that the API still has the shape the frontend expects.
+- **Load tests** (k6): how many visitors can the server take?
+
+## Flaky tests
+
+A test that fails one time in twenty is worse than none. Usual causes: a fixed `sleep`, shared data, animations, the current date, the order of the tests, or a request that was not awaited. Reproduce it (`--repeat-each=50`), fix the cause, and do not hide it behind retries.
+
+## Test-driven development
+
+Write a failing test, make it pass with simple code, then clean up. It works very well for bugs and pure logic. For a new screen whose design is still changing, build first and add the tests when it settles.

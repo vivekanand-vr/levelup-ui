@@ -1,0 +1,97 @@
+You can work for years with the basics. These tools are for shared code: component libraries, API clients, form helpers.
+
+## Types from values
+
+```ts
+const STATUSES = ["processing", "shipped", "delivered"] as const;
+type Status = (typeof STATUSES)[number];         // "processing" | "shipped" | "delivered"
+
+const labels = {
+  processing: "In progress",
+  shipped: "On its way",
+  delivered: "Delivered",
+} satisfies Record<Status, string>;               // checked, but keeps the exact strings
+```
+
+One list in the code, and the type follows. `satisfies` checks a value against a type **without** replacing its own, more exact type; a normal annotation (`: Record<…>`) would forget the details.
+
+## Mapped types
+
+```ts
+type Errors<T> = { [K in keyof T]?: string };
+type Getters<T> = { [K in keyof T as `get${Capitalize<string & K>}`]: () => T[K] };
+
+type SignUpErrors = Errors<{ email: string; password: string }>;  // { email?: string; password?: string }
+```
+
+## Conditional types and infer
+
+```ts
+type ElementOf<T> = T extends readonly (infer U)[] ? U : never;
+type A = ElementOf<Product[]>;                    // Product
+
+type Params<Path extends string> =
+  Path extends `${string}[${infer Name}]${infer Rest}` ? { [K in Name]: string } & Params<Rest> : {};
+type P = Params<"/shop/[category]/[id]">;         // { category: string } & { id: string }
+```
+
+That is how routers type their URL parameters from a string.
+
+## Overloads or a union?
+
+```ts
+function parse(input: string): Product;
+function parse(input: string[]): Product[];
+function parse(input: string | string[]): Product | Product[] {
+  return Array.isArray(input) ? input.map((s) => JSON.parse(s)) : JSON.parse(input);
+}
+```
+
+Use overloads only when the result type depends on the argument. Otherwise a union parameter is simpler.
+
+## Your own type guards
+
+```ts
+function isProduct(value: unknown): value is Product {
+  return typeof value === "object" && value !== null && "id" in value && typeof value.id === "number";
+}
+const products = data.filter(isProduct);          // Product[]
+```
+
+TypeScript believes a guard even when it is wrong. For anything bigger, use a schema.
+
+## Branded types
+
+Two ids are both numbers, but mixing them up is a bug:
+
+```ts
+type Brand<T, Name extends string> = T & { readonly __brand: Name };
+type ProductId = Brand<number, "ProductId">;
+type OrderId = Brand<number, "OrderId">;
+
+function loadOrder(id: OrderId) {}
+declare const productId: ProductId;
+// loadOrder(productId) is now an error
+```
+
+## Safe edges
+
+Types are only as good as the data that enters. Check it once, where it comes in, and derive the type from the check:
+
+```ts
+const productSchema = z.object({ id: z.number(), name: z.string(), price: z.number().nonnegative() });
+export type Product = z.infer<typeof productSchema>;
+
+export async function getProduct(id: number): Promise<Product> {
+  const res = await fetch(`/api/products/${id}`);
+  return productSchema.parse(await res.json());   // a clear error here instead of "undefined" three components later
+}
+```
+
+If the backend has an OpenAPI or GraphQL description, **generate** the types (`openapi-typescript`, GraphQL Code Generator, RTK Query's code generator) instead of writing them by hand.
+
+## Keep it readable
+
+- A type nobody on the team can read costs more than it saves. Prefer three plain types to one clever one.
+- Long, nested conditional types also slow down the editor. `tsc --extendedDiagnostics` shows where time goes.
+- `// @ts-expect-error reason` is better than `@ts-ignore`: it complains when the error is gone.

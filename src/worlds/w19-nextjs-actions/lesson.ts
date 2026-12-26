@@ -34,6 +34,8 @@ export const lesson: string = `
 <p><code>useOptimistic</code> shows the expected result while the action runs. When it finishes, React drops the optimistic value and shows the real data (now revalidated), or the old data if it failed: no undo code needed.</p>
 <div data-example="optimistic"></div>
 
+<div class="tip"><b>Which invalidation?</b> <code>revalidatePath("/orders")</code> refreshes one page. When several pages show the same cached data, tag the data and call <code>updateTag("orders")</code> (this visitor sees the change at once) or <code>revalidateTag("orders", "max")</code> (a slight delay is fine). World 28 practises tags.</div>
+
 <div class="info"><b>Security.</b> A Server Action is a public endpoint: anyone can call it with any arguments. In a real app, always check who is calling (authentication), what they may change (authorisation), and validate every input inside the action.</div>
 
 <div class="ts-note"><b>TypeScript.</b> Type an action's parameters: <code>(prevState: State, formData: FormData): Promise&lt;State&gt;</code>. <code>formData.get()</code> returns <code>FormDataEntryValue | null</code>, so convert it with <code>String(…)</code> or <code>Number(…)</code>.</div>

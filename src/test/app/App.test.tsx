@@ -144,6 +144,34 @@ describe("loading a world's content", () => {
     expect(router.state.location.pathname).toBe(`/w/0/c/${challenge.id}`);
   });
 
+  it("knows the challenge's place in its world, and goes to the previous and next one", async () => {
+    const { challenges } = WORLDS[0];
+    const { router } = mount(`/w/0/c/${challenges[1].id}`);
+    expect(await screen.findByText(`World 0 · Challenge 2 of ${challenges.length}`)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(router.state.location.pathname).toBe(`/w/0/c/${challenges[0].id}`);
+    expect(await screen.findByText(`World 0 · Challenge 1 of ${challenges.length}`)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    await act(() => router.navigate(`/w/0/c/${challenges[1].id}`));
+    await userEvent.click(await screen.findByRole("button", { name: "Next" }));
+    expect(router.state.location.pathname).toBe(`/w/0/c/${challenges[2].id}`);
+  });
+
+  it("opens the test file first when the learner has to write the tests", async () => {
+    mount("/w/25/c/w25-02", (store) => store.dispatch(unlockAllSet(true)));
+    expect(await screen.findByRole("tab", { name: "ProductCard.test.jsx" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("shows the summary after the last challenge of the capstone", async () => {
+    const world = WORLDS.find((w) => w.finale)!;
+    const last = world.challenges.at(-1)!;
+    mount(`/w/${world.id}/c/${last.id}`, (store) => {
+      store.dispatch(unlockAllSet(true));
+      store.dispatch(progressImported({ ...store.getState().progress, solved: { [last.id]: { at: 1, xp: 1 } } } as never));
+    });
+    expect(await screen.findByRole("heading", { name: "You shipped the ShopVerse storefront" })).toBeInTheDocument();
+  });
+
   it("goes to the lesson for a challenge id that does not exist, without loading anything", () => {
     resetWorldCache();
     const { router } = mount("/w/0/c/w0-nope");

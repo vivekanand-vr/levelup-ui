@@ -1,0 +1,101 @@
+Many "React problems" are JavaScript problems. This page is a refresher on the features that React code uses all the time.
+
+## Destructuring, spread and defaults
+
+```js
+const { name, price = 0, ...rest } = product;   // rest: all other properties
+const [first, , third] = list;
+
+const updated = { ...product, price: 99 };       // a copy with one change; order matters
+const longer = [...list, item];
+
+function Badge({ children, tone = "info" }) {}   // the default applies to undefined, not to null
+```
+
+## Values and references
+
+Objects, arrays and functions are compared by **reference**, not by content:
+
+```js
+({ a: 1 }) === ({ a: 1 });   // false: two objects
+Object.is(NaN, NaN);         // true. React compares with Object.is
+```
+
+React uses this comparison for state, dependency arrays and `memo`. That gives two rules:
+
+- **Do not change state in place.** `items.push(x)` keeps the reference, so React sees no change.
+- **A new object on every render counts as changed**, even when its content is the same.
+
+```js
+// Copy each level that you change
+setUser((u) => ({ ...u, address: { ...u.address, city: "Pune" } }));
+
+items.map((i) => (i.id === id ? { ...i, qty: i.qty + 1 } : i));   // change one
+items.filter((i) => i.id !== id);                                  // remove one
+items.toSorted((a, b) => a.price - b.price);                       // sort() changes the array itself, toSorted() does not
+items.with(2, newItem);                                            // replace by index
+```
+
+`structuredClone(value)` makes a deep copy, but you rarely need one: copying everything makes everything look changed.
+
+## Array methods you use daily
+
+| Method | Returns |
+| --- | --- |
+| `map`, `filter`, `flatMap` | A new array |
+| `find`, `findIndex`, `at(-1)` | One element, its index, the last element |
+| `some`, `every`, `includes` | `true` or `false` |
+| `reduce((sum, x) => sum + x.price, 0)` | One value |
+| `Object.groupBy(list, (x) => x.category)` | An object of arrays |
+| `Object.entries(obj)`, `Object.fromEntries(pairs)` | Pairs, and back to an object |
+
+## Truthiness
+
+`false`, `0`, `""`, `null`, `undefined` and `NaN` count as false.
+
+```jsx
+{count && <Badge />}         // shows "0" when count is 0
+{count > 0 && <Badge />}     // correct
+
+const qty = input || 1;      // 0 becomes 1: a bug
+const quantity = input ?? 1; // only null and undefined become 1
+user?.address?.city;         // undefined instead of an error
+```
+
+## Closures
+
+A function remembers the variables of the place where it was **created**. In React, every render creates new functions that see the values of **that** render:
+
+```js
+function Counter() {
+  const [count, setCount] = useState(0);
+  function later() {
+    setTimeout(() => alert(count), 3000);   // the count when you clicked, not the newest
+  }
+  setCount((c) => c + 1);                   // an updater function gets the newest value
+}
+```
+
+A "stale closure" is this effect where you did not want it, usually because a dependency is missing in an effect.
+
+## Modules
+
+```js
+export function add() {}            // named export: import { add } from "./math"
+export default Card;                // default export: import Card from "./Card"
+import * as math from "./math";     // everything as one object
+const chart = await import("./Chart");   // loaded when this line runs; becomes a separate file
+```
+
+A module runs once, however often it is imported, so its top-level variables are shared. Prefer named exports: they are found by search and renamed safely by the editor.
+
+## Classes and this
+
+You will meet classes in older React code and in error boundaries. `this` depends on **how** a function is called. Arrow functions have no `this` of their own, which is why they are used for callbacks.
+
+<Quiz
+  question="Why does setItems(items.sort(byPrice)) not update the screen?"
+  options={["sort is asynchronous", "sort changes the same array, so React sees the same reference", "setItems needs a function"]}
+  answer={1}
+  explanation="Use items.toSorted(byPrice), or copy first: [...items].sort(byPrice)."
+/>

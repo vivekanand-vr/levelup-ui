@@ -25,6 +25,8 @@ export interface WorkspaceHandle {
 interface WorkspaceProps {
   files: Files;
   entry: string;
+  /** The file tab that is open at the start; defaults to the entry. */
+  openFile?: string;
   /** Optional libraries the code may import (the world's `libs`; every library in the Playground). */
   libs?: readonly LibraryName[];
   /** From `useProjectFiles`: bump to reload the editor. */
@@ -49,6 +51,7 @@ interface WorkspaceProps {
 export function Workspace({
   files,
   entry,
+  openFile = entry,
   libs = NO_LIBS,
   resetKey,
   onEdit,
@@ -65,7 +68,7 @@ export function Workspace({
   const ts = useAppSelector(selectTs);
 
   const names = Object.keys(files);
-  const [selected, setSelected] = useState(entry in files ? entry : names[0]);
+  const [selected, setSelected] = useState(openFile in files ? openFile : names[0]);
   const active = selected in files ? selected : names[0];
 
   const [dark, setDark] = useState(false);

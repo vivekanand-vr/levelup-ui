@@ -1,0 +1,111 @@
+A Next.js app has parts that run on the server, in the browser, and in the framework between them. Test each part with the tool that fits.
+
+| Part | Tool | Why |
+| --- | --- | --- |
+| Pure functions, schemas | Vitest | Fast, no setup |
+| Client Components | Vitest + Testing Library | World 25 |
+| Route handlers | Vitest: call the function | They take a `Request` and return a `Response` |
+| Server Actions | Vitest, with a test database | They are async functions |
+| Async Server Components, routing, caching | **Playwright** against a real build | Unit-test tools do not render them fully |
+
+## Setting up Vitest
+
+```bash
+npm install -D vitest @vitejs/plugin-react jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom
+```
+
+```ts vitest.config.mts
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: { tsconfigPaths: true },
+  test: {
+    environment: "jsdom",
+    setupFiles: "./vitest.setup.ts",
+    exclude: ["e2e/**", "node_modules/**"],
+  },
+});
+```
+
+```ts vitest.setup.ts
+import "@testing-library/jest-dom/vitest";
+```
+
+## Client Components that use the router
+
+```tsx
+import { vi } from "vitest";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+  useSearchParams: () => new URLSearchParams("q=phone"),
+}));
+
+test("searches on submit", async () => {
+  render(<SearchBox />);
+  await userEvent.type(screen.getByRole("searchbox"), "s{Enter}");
+  expect(push).toHaveBeenCalledWith("/search?q=phones");
+});
+```
+
+## Route handlers
+
+```ts app/api/products/[id]/route.test.ts
+// @vitest-environment node
+import { GET } from "./route";
+
+test("404 for an unknown product", async () => {
+  const res = await GET(new Request("http://test/api/products/99"), { params: Promise.resolve({ id: "99" }) });
+  expect(res.status).toBe(404);
+});
+```
+
+If the handler uses `request.nextUrl`, create a `NextRequest` instead.
+
+## Server Actions
+
+Mock what belongs to the framework, and keep the logic real:
+
+```ts
+vi.mock("next/cache", () => ({ updateTag: vi.fn() }));
+vi.mock("@/lib/session", () => ({ requireUser: vi.fn(async () => ({ id: 2 })) }));
+
+test("customers cannot cancel each other's orders", async () => {
+  const order = await db.order.create({ userId: 1 });
+  await expect(cancelOrder({ id: order.id })).rejects.toThrow("Not allowed");
+});
+```
+
+Tests like this last one, "somebody else may **not**", are the most valuable ones for actions. `server-only` throws in tests; alias it to an empty file, or mock it with `vi.mock("server-only", () => ({}))`.
+
+## Playwright for whole pages
+
+```ts playwright.config.ts
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "e2e",
+  webServer: { command: "npm run build && npm start", url: "http://localhost:3000", reuseExistingServer: !process.env.CI },
+  use: { baseURL: "http://localhost:3000", trace: "on-first-retry" },
+});
+```
+
+```ts e2e/checkout.spec.ts
+import { expect, test } from "@playwright/test";
+
+test("a visitor can buy headphones", async ({ page }) => {
+  await page.goto("/products/7");
+  await page.getByRole("button", { name: "Add to cart" }).click();
+  await page.getByRole("link", { name: "Cart" }).click();
+  await page.getByLabel("Email").fill("emma@example.com");
+  await page.getByRole("button", { name: "Place order" }).click();
+  await expect(page.getByRole("heading", { name: /Order #\d+ confirmed/ })).toBeVisible();
+});
+```
+
+Test against a **production build**: caching, prefetching and error pages behave differently in development. Requests that your server makes cannot be intercepted in the browser (`page.route`), so start the app with a test database or a fake API server.
+
+General advice, MSW and dealing with flaky tests: [Testing strategy](#/handbook/testing-strategy).

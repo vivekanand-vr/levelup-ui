@@ -699,12 +699,12 @@ export default function ThemeToggle() {
     "app/products/error.jsx": `"use client";
 import { Button } from "@/components/ui/button";
 
-export default function ProductsError({ error, reset }) {
+export default function ProductsError({ error, retry }) {
   return (
     <div role="alert" className="space-y-3 rounded-xl border border-destructive/40 p-4">
       <h1 className="font-semibold">Something went wrong</h1>
       <p className="text-sm text-muted-foreground">{error.message}</p>
-      <Button onClick={() => reset()}>Try again</Button>
+      <Button onClick={() => retry()}>Try again</Button>
     </div>
   );
 }

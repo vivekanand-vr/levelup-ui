@@ -1,0 +1,88 @@
+In World 5 you built forms by hand: a state variable and an `onChange` for every field, an `errors` object, a `submitted` flag. That is fine for two fields. For a checkout with twenty, most teams use two libraries: **React Hook Form** (RHF) manages the fields, and **Zod** describes what valid data looks like.
+
+<Info>
+
+**New libraries.** This world imports `react-hook-form`, `zod` (version 4) and `@hookform/resolvers`. They are downloaded the first time you open it.
+
+</Info>
+
+## 1. useForm
+
+<Example name="basic" />
+
+- `register("email")` returns `name`, `ref`, `onChange` and `onBlur`; spread it on the input. The input is **uncontrolled**: the browser keeps the text and RHF reads it through the ref, so typing does not re-render the form.
+- `handleSubmit(onValid)` calls `preventDefault`, validates, and calls your function with the values **only if** they are valid. Otherwise it fills `errors` and focuses the first wrong field.
+- `defaultValues` gives every field its start value. Always set it: `reset()` and `isDirty` need it.
+
+`formState` tells you what is going on:
+
+| Field | Meaning |
+| --- | --- |
+| `errors` | One entry per wrong field, with `message` and `type` |
+| `isSubmitting` | Your (async) submit function is still running |
+| `isDirty`, `dirtyFields` | Something differs from the default values |
+| `isValid` | Everything is valid right now |
+
+The `mode` option decides when validation runs first: `"onSubmit"` (default), `"onBlur"`, `"onTouched"` or `"onChange"`. After a failed submit, fields are checked again while the user types, so an error disappears as soon as it is fixed.
+
+## 2. Zod: a schema for your data
+
+A **schema** is a value that describes data. It can check something, tell you what is wrong, and convert it:
+
+<Example name="schema" />
+
+- `safeParse` returns `{ success: true, data }` or `{ success: false, error }`. `parse` returns the data or throws.
+- `data` is a cleaned copy: trimmed, converted, and without unknown keys.
+- Form values are strings. `z.coerce.number()` converts first and then checks.
+- `.refine(check, { error, path })` adds a rule of your own, also across fields. `path` says which field shows the message.
+
+A schema is plain JavaScript, so the browser and the server can import **the same one**. Validate in both places: in the browser for a fast answer, on the server because a request can come from anywhere.
+
+## 3. Together: zodResolver
+
+`zodResolver(schema)` lets RHF validate with the schema. The rules leave the JSX, and the submit function receives the schema's **output** (numbers are numbers):
+
+<Example name="resolver" />
+
+## 4. Lists of fields
+
+`useFieldArray` manages rows that the user can add and remove. Name the fields with their index, and use `field.id` (not the index) as the key:
+
+<Example name="fieldArray" />
+
+## 5. Errors from the server
+
+Some things only the server knows: this e-mail is taken, the card was declined. Put them in the same place as other errors with `setError`:
+
+<Example name="serverError" />
+
+- An error on a field name shows next to that field. `root.server` is for the form as a whole.
+- `handleSubmit` waits for your async function, so `isSubmitting` covers the whole request. Disable the button with it.
+
+## 6. Watching values and controlled components
+
+- `useWatch({ control, name: "delivery" })` re-renders only the component that calls it. Use it for fields that depend on other fields.
+- A component without a native input (a date picker, a Radix `Select`) needs `<Controller>`, which gives you `value` and `onChange`.
+
+<Example name="watch" />
+
+## 7. When do you need this?
+
+| Form | Use |
+| --- | --- |
+| A search box, one or two fields | `useState` |
+| Sent to a Server Action in Next.js | `<form action>` + `useActionState` + a Zod schema on the server |
+| Many fields, instant feedback, dynamic rows, several steps | React Hook Form + Zod |
+
+<Quiz
+  question="The browser already validated the form with a Zod schema. Does the server need to validate too?"
+  options={["No, the same schema already ran", "Yes, because anyone can send a request without using your form"]}
+  answer={1}
+  explanation="Browser validation is for convenience. Only validation on the server protects your data."
+/>
+
+<TsNote>
+
+Infer the type from the schema, so it cannot disagree with the rules: `type SignUp = z.infer<typeof signUpSchema>`. With a resolver that converts values, `useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>` types both sides.
+
+</TsNote>

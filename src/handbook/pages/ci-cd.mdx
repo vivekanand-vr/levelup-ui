@@ -1,0 +1,87 @@
+**Continuous integration** checks every change automatically. **Continuous delivery** brings every good change to users with little effort. Together they make releases boring, which is the goal.
+
+## A pipeline
+
+```yaml .github/workflows/ci.yml
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:                       # a new push cancels the old run
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        task: [lint, typecheck, test, build]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run ${{ matrix.task }}
+```
+
+The four tasks run at the same time. For end-to-end tests add a job that installs the browser with `npx playwright install --with-deps chromium` and uploads the report when it fails.
+
+Then protect `main` in the repository's settings: changes only through pull requests, with green checks and a review.
+
+## Rules for a pipeline people trust
+
+- **Fast**: under ten minutes. Run things in parallel and cache the installation.
+- **Reliable**: a test that sometimes fails teaches everyone to ignore red. Fix it or remove it the same day.
+- **The same commands** work on every developer's computer.
+- **Secrets** live in the CI's secret store, never in the file. Pull requests from forks do not get them. For cloud access, prefer short-lived tokens (OIDC) to stored keys.
+- Pin third-party actions to a commit hash: a tag can be moved to other code.
+
+## From merge to users
+
+1. **Preview**: every pull request gets its own address. Designers and testers look at the real thing.
+2. **Staging**: like production, with test data.
+3. **Production**: automatically after the merge, or with one click.
+
+Build **once** and promote the same files. If staging and production are built separately, you test one thing and ship another.
+
+## Making releases safe
+
+| Technique | How it works |
+| --- | --- |
+| **Feature flag** | The code is live but switched off. Turn it on for yourself, 5%, everyone |
+| **Canary** | A small share of visitors gets the new version while you watch the errors |
+| **Blue/green** | Two versions run; traffic switches at once, and back |
+| **Rollback** | The previous version is one click away. Practise it |
+
+```jsx
+const showUndo = useFlag("cart-undo");
+return <Cart onRemove={showUndo ? removeWithUndo : remove} />;
+```
+
+Flags are meant to be temporary. Give each one an owner and a date, and delete it when the feature is on for everyone.
+
+**Database changes** come in small steps that work with both the old and the new code: add the new column, write to both, move the old data, read the new one, and only then remove the old one.
+
+## Old tabs and new versions
+
+After a release, someone still has yesterday's page open. Their app may ask for a code file that no longer exists:
+
+```js
+window.addEventListener("vite:preloadError", () => window.location.reload());
+```
+
+Keep the files of older versions on the server for some days, and send `index.html` with `Cache-Control: no-cache`.
+
+## Keeping up to date
+
+Let Renovate or Dependabot open pull requests for new versions. With good tests, small updates can be merged automatically after a few days' wait. Do large ones by hand, one at a time.

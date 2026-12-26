@@ -1,0 +1,99 @@
+CSS has taken over a lot of work that used to need JavaScript or Sass. All of this works in current browsers. For newer features, look for the *Baseline* label on MDN.
+
+## Custom properties
+
+```css
+:root { --accent: oklch(0.55 0.2 265); --radius: 0.75rem; }
+[data-theme="dark"] { --accent: oklch(0.75 0.15 265); }
+
+.button { background: var(--accent); border-radius: var(--radius, 0.5rem); }
+```
+
+They are live values, not text replaced during a build: they are inherited, change with a media query, and can be set from React with `style={{ "--progress": percent }}`. Tailwind 4 is configured with them:
+
+```css app/globals.css
+@import "tailwindcss";
+
+@theme {
+  --color-brand: oklch(0.55 0.2 265);   /* creates bg-brand, text-brand, … */
+  --breakpoint-3xl: 120rem;
+}
+```
+
+## Container queries
+
+A media query asks about the window. A **container query** asks about the parent, so one card works in a wide main column and in a narrow sidebar:
+
+```css
+.card-area { container-type: inline-size; }
+
+@container (width > 28rem) {
+  .card { display: grid; grid-template-columns: 10rem 1fr; }
+}
+```
+
+In Tailwind: `@container` on the parent and `@md:grid` on the child.
+
+## :has(), :is(), :where()
+
+```css
+/* Style a parent by what it contains */
+.field:has(input:user-invalid) { border-color: crimson; }
+body:has(dialog[open]) { overflow: hidden; }
+
+/* A list of selectors, without specificity */
+:where(h1, h2, h3) { text-wrap: balance; }
+```
+
+`:user-invalid` applies only after the user has touched the field, unlike `:invalid`.
+
+## Nesting and layers
+
+```css
+@layer base, components, utilities;
+
+@layer components {
+  .card {
+    padding: 1rem;
+    &:hover { background: var(--surface-2); }
+    & .title { font-weight: 600; }
+    @media (width < 40rem) { padding: 0.5rem; }
+  }
+}
+```
+
+Layers decide by their order, not by specificity. A simple utility class can then override a complicated component selector.
+
+## Fluid sizes
+
+```css
+h1 { font-size: clamp(1.75rem, 1rem + 3vw, 3rem); }
+img { aspect-ratio: 4 / 3; object-fit: cover; width: 100%; }
+```
+
+`clamp(minimum, preferred, maximum)` grows smoothly without breakpoints. Keep a `rem` part in it, or the text will not grow when users zoom.
+
+## Logical properties
+
+`margin-inline-start` is the left margin in English and the right margin in Arabic. In Tailwind, use `ms-4`, `pe-2` and `text-start` instead of `ml-4`, `pr-2` and `text-left` if your site may be translated.
+
+## Respect the user
+
+```css
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+:root { color-scheme: light dark; }   /* native scrollbars and inputs follow the theme */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+```
+
+`:focus-visible` shows the outline for keyboard users and not after a mouse click. Never remove an outline without replacing it.
+
+## Ways to write CSS in a React project
+
+| Way | Good | Watch out |
+| --- | --- | --- |
+| Tailwind | Fast, consistent, small CSS file | Long class lists: make components, not `@apply` |
+| CSS Modules (`Card.module.css`) | Plain CSS, names cannot collide | Two files per component |
+| CSS-in-JS at runtime (styled-components, Emotion) | Styles from props | Costs time while rendering, and does not work in Server Components |
+| CSS-in-JS at build time (vanilla-extract, StyleX, Panda) | Typed, no runtime cost | Needs build setup |

@@ -1,0 +1,119 @@
+Caching is what makes Next.js fast, and what confuses people most. There are two models. **Cache Components** is the current one, and new projects have it switched on. Many existing projects still use the **previous model**. Check `next.config` for `cacheComponents: true`.
+
+## The idea of Cache Components
+
+Everything runs at request time unless you say otherwise. You mark what may be reused, and Next.js puts the page together:
+
+| Part | Example | When it is made |
+| --- | --- | --- |
+| Static | Headings, layout | During the build |
+| Cached: `"use cache"` | Product data | Once, then reused |
+| Dynamic, inside `<Suspense>` | Cart, recommendations | For each request, streamed in |
+
+```js next.config.mjs
+export default {
+  cacheComponents: true,
+  partialPrefetching: true,
+};
+```
+
+```jsx app/products/[id]/page.jsx
+export default function ProductPage({ params }) {
+  return (
+    <Suspense fallback={<ProductSkeleton />}>
+      <Product params={params} />
+    </Suspense>
+  );
+}
+
+async function Product({ params }) {
+  const { id } = await params;              // request data: must be under <Suspense>
+  const product = await getProduct(id);     // cached
+  return <h1>{product.name}</h1>;
+}
+```
+
+Reading request data (`cookies()`, `headers()`, `params`, `searchParams`) or uncached data outside `<Suspense>` is an error: it would hold up the whole page. A `loading.js` counts as a `<Suspense>` around the page.
+
+## "use cache"
+
+```js lib/products.js
+import { cacheLife, cacheTag } from "next/cache";
+
+export async function getProduct(id) {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("products", `product-${id}`);
+  return db.product.find(id);
+}
+```
+
+It works for a function, a component, or a whole file (as its first line). The key is made of the arguments, and of the values the function uses from outside.
+
+- Arguments and results must be serialisable. `children` may pass through.
+- No `cookies()`, `headers()` or `searchParams` inside. Read them outside and pass a value.
+- In a route handler, put `"use cache"` in a helper function, not in the handler's own body.
+- The default cache is in the memory of one server. `"use cache: remote"` uses a shared one, and `"use cache: private"` allows personal data, kept only in the visitor's browser.
+
+| `cacheLife` | Browser may reuse for | Refreshed after | Thrown away after |
+| --- | --- | --- | --- |
+| `"seconds"` | 30 s | 1 s | 1 min |
+| `"minutes"` | 5 min | 1 min | 1 h |
+| `"hours"` | 5 min | 1 h | 1 day |
+| `"days"` | 5 min | 1 day | 1 week |
+| `"weeks"` | 5 min | 1 week | 30 days |
+| `"max"` | 5 min | 30 days | 1 year |
+
+Without `cacheLife`, the profile is `"default"`: refreshed after 15 minutes. You can also write `cacheLife({ stale: 60, revalidate: 300, expire: 3600 })`, in seconds.
+
+## Refreshing
+
+| Function | Where | What visitors see |
+| --- | --- | --- |
+| `updateTag("product-7")` | Server Actions | The new value at once: right after your own change |
+| `revalidateTag("product-7", "max")` | Actions, route handlers | The old value once more, while the new one is made |
+| `revalidatePath("/products")` | Actions, route handlers | A fresh page |
+| `refresh()` | Server Actions | The current page again; leaves the cache alone |
+
+```js app/api/webhooks/cms/route.js
+import { revalidateTag } from "next/cache";
+
+export async function POST(request) {
+  if (request.headers.get("x-secret") !== process.env.CMS_SECRET) return new Response(null, { status: 401 });
+  const { id } = await request.json();
+  revalidateTag(`product-${id}`, "max");
+  return Response.json({ ok: true });
+}
+```
+
+## The previous model
+
+Without `cacheComponents`, whole **routes** are either static or dynamic. A route is made once during the build, unless it uses `cookies()`, `headers()`, `searchParams`, or a `fetch` with `cache: "no-store"`.
+
+```js
+await fetch(url, { cache: "force-cache" });                       // keep
+await fetch(url, { next: { revalidate: 3600, tags: ["posts"] } }); // refresh after an hour, or by tag
+
+export const revalidate = 3600;          // for the whole route (ISR)
+export const dynamic = "force-dynamic";  // always at request time
+export async function generateStaticParams() {
+  return (await getProducts()).map((p) => ({ id: String(p.id) }));
+}
+```
+
+- `fetch` is **not** cached by default since Next.js 15. In 14 and older it was, which is why old advice contradicts new advice.
+- `unstable_cache(fn, keys, { tags, revalidate })` caches a database call.
+- A page without any request data is static, even when it reads the database. If a page shows old data only in production, this is the reason. `await connection()` or `dynamic = "force-dynamic"` makes it dynamic.
+
+## Other layers
+
+- **React `cache(fn)`** removes duplicate calls within **one** request: `generateMetadata` and the page can both call `getProduct(id)`.
+- **The browser's router cache** keeps visited pages, so going back is instant. `router.refresh()` asks the server again.
+- **The CDN** keeps static files and pages close to visitors.
+
+## "I changed the data and still see the old page"
+
+1. Did the change call `updateTag` or `revalidatePath`? With exactly the same tag or path?
+2. Did it change outside the app (a CMS, the database)? Then you need a webhook or a shorter `cacheLife`.
+3. Only in production? The page is static: see above.
+4. More than one server? The in-memory cache is separate on each. Use a shared cache handler.

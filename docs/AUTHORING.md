@@ -1,6 +1,6 @@
 # Writing LevelUp UI content
 
-Every world is a **folder** in `src/worlds/`, named `wNN-topic/`, and registered with one import in `src/worlds/index.ts`.
+Every world is a **folder** in `src/worlds/`, named `wNN-topic/`, and listed in `src/worlds/all.ts`.
 Content is plain, typed data (HTML strings and code strings); the types are in `src/worlds/types.ts`, so `npm run typecheck` catches a misspelled field.
 After any change, run `npm run typecheck` and `npm run verify` (see the end of this page).
 
@@ -18,8 +18,8 @@ src/worlds/w04-state/
     02-say-hello.ts
 ```
 
-- **Add a world:** create the folder with these files, then add its import to the list in `src/worlds/index.ts`.
-- **World ids:** saved progress is keyed by challenge ids (`w4-03`), so never renumber a world: give a new world the next free id (the folder and challenge ids follow it, `w24-01`), add it to an act in `src/features/map/journey.ts`, and place it on the map with `order` (see "Loading, the manifest and `order`" below). Unlocking follows map order.
+- **Add a world:** create the folder with these files, then import and list it in `src/worlds/all.ts`, add its id to an act in `src/features/map/journey.ts`, register its icon in `src/components/ui/icons.ts` if it is new, and run `npm run build:worlds`.
+- **World ids:** saved progress is keyed by challenge ids (`w4-03`), so never renumber a world: give a new world the next free id (the folder and challenge ids follow it, `w24-01`), and place it on the map with `order` (see "Loading, the manifest and `order`" below). Unlocking follows map order.
 - **Add a challenge:** create `challenges/NN-title.ts` and add it to `challenges/index.ts`.
 
 ```ts
@@ -79,9 +79,11 @@ An imported `.css` file of the project (`import "./globals.css"`) is applied to 
 A challenge whose files include `app/**/page.jsx` is a **Next.js project** and runs in the simulator (`public/sandbox/next-sim.js`, see [NEXTJS-SIMULATOR.md](NEXTJS-SIMULATOR.md)):
 
 - Files are routes as in the App Router: `app/page.jsx`, `app/layout.jsx`, `app/products/[id]/page.jsx`, `loading.jsx`, `error.jsx`, `not-found.jsx`, route groups `(name)`.
-- `next/link`, `next/navigation`, `next/image`, `next/font/google` and `next/cache` can be imported without declaring anything.
+- `next/link`, `next/navigation`, `next/image`, `next/font/google`, `next/cache`, `next/headers`, `next/server` and `server-only` can be imported without declaring anything.
+- `route.js`, `proxy.js`, `template.jsx`, `@slot` folders with `default.jsx`, intercepting `(.)folder` routes and `"use cache"` (in **exported** functions) work too; World 28 uses all of them.
 - Set `entry` to the file the learner works on (the preview always starts at `/` and shows an address bar).
 - Tests call `await renderRoute("/products/3")`, which renders the app at that URL and waits for its Server Components; it returns Testing Library's result plus `router` (`router.pathname`, `router.search`, `router.push(…)`). Navigations after a click are asynchronous: use `findBy…` / `waitFor`.
+- `renderRoute(path, { cookies: { session: "abc" } })` starts with cookies; the result's `cookies` is a `Map` of the current ones. `await fetchRoute("/api/products?limit=2", { method, body })` sends a request to a route handler and returns the `Response`. Cookies and caches are cleared before each test.
 - Module state (a pretend database in `lib/`) is shared by all the tests of a run: export a reset function and call it at the start of each test.
 - Lesson examples can be Next.js pages too: give them `file: "app/page.jsx"`.
 
@@ -170,15 +172,35 @@ Tests are plain code calling `test("name", async () => { … })`. These are avai
 |---|---|
 | `render`, `screen`, `within`, `waitFor`, `fireEvent`, `act` | [React Testing Library](https://testing-library.com/docs/react-testing-library/api) |
 | `user` | [user-event](https://testing-library.com/docs/user-event/intro), set up fresh for each test: `await user.click(el)`, `await user.type(el, "hi")`, `user.keyboard("{Escape}")` |
-| `expect` | Jest-style assertions, including DOM ones: `toBeInTheDocument`, `toHaveTextContent`, `toHaveClass`, `toHaveValue`, `toBeChecked`, `toBeDisabled`, `toHaveAttribute`, `toHaveFocus`, `toBeVisible`, mock assertions, and `.not` |
-| `fn` | a mock function: `const onAdd = fn(); … expect(onAdd).toHaveBeenCalledWith(3)` |
+| `expect` | Jest-style assertions (also `await expect(promise).resolves` / `.rejects`, and `toThrow("text")`), including DOM ones: `toBeInTheDocument`, `toHaveTextContent`, `toHaveClass`, `toHaveValue`, `toBeChecked`, `toBeDisabled`, `toHaveAttribute`, `toHaveFocus`, `toBeVisible`, mock assertions, and `.not` |
+| `fn` | a mock function: `const onAdd = fn(); … expect(onAdd).toHaveBeenCalledWith(3)`. Has `mockReturnValue`, `mockResolvedValue`, `mockRejectedValue`, `mockImplementation` and their `…Once` forms |
 | `App`, `mod` | the entry file's default export, and all of its exports |
 | `api` | controls for the fake store: `api.setDelay(ms)`, `api.failNext("msg")`, `api.calls("searchProducts")`, `api.reset()` |
 | `logs` | everything logged with `console.*` during this test: `[{ level, text }]` |
 | `renderRoute(path)` | Next.js challenges only: render the app at a URL (see above) |
+| `fetchRoute(path, init)` | Next.js challenges only: send a request to a route handler |
+| `runSuite(file, overrides)` | run a test file **the learner wrote** (see below) |
+| `files` | the project's source files, by name |
 | `sleep(ms)`, `React` | helpers |
 
 Tests can also `import` from the learner's files (for example `import { useToggle } from "./hooks"`), from `react`, `react-dom`, from `shopverse` and from the world's `libs`. Tests and the app share one module instance, so contexts and stores match. In tests, the store API answers after 20 ms instead of 600 ms. Each test has an 8 second time limit, and `findBy…` / `waitFor` wait up to 3 seconds.
+
+### Challenges in which the learner writes the tests
+
+World 25 turns the roles around. The learner edits `Cart.test.jsx`, with real imports from `vitest`, `@testing-library/react` and `@testing-library/user-event`, and the challenge's own tests run that file:
+
+```js
+test("your tests pass with the correct component", async () => {
+  const r = await runSuite("Cart.test.jsx");          // { error, results: [{ name, pass, error }], failed: [names] }
+  expect(r.failed).toEqual([]);
+});
+test("they notice a wrong total", async () => {
+  const r = await runSuite("Cart.test.jsx", { "Cart.jsx": brokenVersion });   // replaces files for this run
+  expect(r.failed.length).toBeGreaterThan(0);
+});
+```
+
+`src/worlds/w25-testing/shared.ts` has helpers (`passes`, `catches`) with readable messages. `vi.fn` and `vi.spyOn` exist; `vi.mock` and fake timers do not.
 
 ## Rules for good challenges
 
@@ -186,7 +208,14 @@ Tests can also `import` from the learner's files (for example `import { useToggl
 2. Tests check **behaviour**, the way a user would see it. Test exported components with different props too, so hard-coded output can't pass.
 3. The starter code must fail at least one test.
 4. Add traps for the classic mistakes the challenge is about.
-5. No fake timers. Use short real delays and `findBy…` / `waitFor`, so tests aren't flaky.
+5. No fake timers. Use short real delays and `findBy…` / `waitFor`, so tests aren't flaky. `npm run verify` uses jsdom, and a real browser is stricter about order: wait for anything an effect or a second render does (focus, a rollback), and look for elements inside `container`, not the whole `document`.
+
+## The Handbook
+
+Theory that cannot be a challenge lives in `src/handbook/`. To add a page, write `pages/<slug>.mdx` and list it in `index.ts` (title, summary, search keywords, and the worlds that practise it). Link to it from lessons with `#/handbook/<slug>`, and never rename a slug.
+
+- Components: `<Tip>`, `<Warn>`, `<Info>` and `<Quiz>`, as in lessons. Fenced code gets a header with a Copy button; text after the language becomes the title: ` ```jsx app/page.jsx `.
+- `npm test` checks that listed pages and files match, that each page compiles and every sample names its language, that JS and TS samples parse, and that all `#/handbook/…` links lead somewhere.
 
 ## Checking your work
 

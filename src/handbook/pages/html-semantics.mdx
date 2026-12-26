@@ -1,0 +1,83 @@
+React writes HTML. When you pick the right element, the browser gives you keyboard support, screen-reader support and correct behaviour for free. When you pick a `div`, you have to build all of that yourself.
+
+## Pick the element by its job
+
+| Job | Element | Not |
+| --- | --- | --- |
+| Goes to another URL | `<a href>` (or `<Link>`) | A button with `navigate()` |
+| Does something on this page | `<button type="button">` | A `div` with `onClick` |
+| A title of a section | `<h1>` to `<h6>`, no level skipped | Bold text |
+| Items that belong together | `<ul>`, `<ol>` | A row of `div`s |
+| Rows and columns of data | `<table>` with `<th scope>` | A grid of `div`s |
+| A window over the page | `<dialog>` with `showModal()` | An absolutely positioned `div` |
+| Something that opens and closes | `<details>` and `<summary>` | A click handler and state |
+
+A clickable `div` cannot be reached with the Tab key, does not react to Enter or Space, and a screen reader does not say that it can be pressed.
+
+## The parts of a page
+
+```html
+<body>
+  <header>Logo <nav aria-label="Main">…</nav></header>
+  <main>
+    <h1>Headphones</h1>
+    <article>
+      <h2>BassPro</h2>
+      <p>…</p>
+    </article>
+    <aside aria-label="Filters">…</aside>
+  </main>
+  <footer>…</footer>
+</body>
+```
+
+Screen-reader users jump between these landmarks and headings the way you scan a page with your eyes. Use one `<main>` and normally one `<h1>`. Use `<section>` with a label for a thematic part, and `<div>` when an element is needed only for styling.
+
+## Forms
+
+```html
+<form>
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-help" />
+  <p id="email-help">We only use it for your order.</p>
+
+  <fieldset>
+    <legend>Delivery</legend>
+    <label><input type="radio" name="delivery" value="home" /> To my home</label>
+    <label><input type="radio" name="delivery" value="pickup" /> Pick up</label>
+  </fieldset>
+
+  <button>Order</button>
+</form>
+```
+
+- Every field needs a **label**. A placeholder is not one: it disappears when you type.
+- The right `type` and `inputmode` open the right keyboard on a phone. `autocomplete` lets the browser fill in the form.
+- A `<button>` inside a form submits it. Give every other button `type="button"`.
+- With a real `<form>`, Enter submits. With an `onClick` on the button alone, it does not.
+
+## The head
+
+```html
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BassPro Headphones | ShopVerse</title>
+  <meta name="description" content="Wireless headphones with 40 hours of battery." />
+  <link rel="canonical" href="https://shopverse.example/products/7" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+</head>
+```
+
+Without the viewport line, a phone shows the page as if it were a desktop, tiny. React 19 moves `<title>`, `<meta>` and `<link>` to the head wherever you render them. Next.js has its own [metadata API](#/handbook/next-assets-and-seo). Set `<html lang="en">` as well: it decides how the page is read aloud and hyphenated.
+
+## Differences in JSX
+
+`class` is `className`, `for` is `htmlFor`, every element must be closed (`<br />`), and attributes are written in camelCase (`tabIndex`, `autoComplete`), except `aria-*` and `data-*`.
+
+<Quiz
+  question="A row in a list opens the product page. What should it contain?"
+  options={["A div with onClick and navigate()", "An <a href> or <Link>", "A button with role=\"link\""]}
+  answer={1}
+  explanation="A real link can be opened in a new tab, copied and followed by search engines."
+/>

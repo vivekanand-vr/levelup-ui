@@ -39,5 +39,16 @@ export const lesson: string = `
 <p>For a dynamic route, <code>generateStaticParams</code> tells the build which pages to render in advance, and <code>generateMetadata</code> computes the page's title and description from its data. (The simulator renders every page on demand, so only metadata has a visible effect here.)</p>
 <div data-example="staticParams"></div>
 
+<h2>7. Which parts are static, cached or fresh?</h2>
+<p>In a production build Next.js prepares as much of a page as it can in advance. With <b>Cache Components</b> (on by default in new projects), each part of a page is one of three kinds:</p>
+<table>
+<tr><th>Part</th><th>How you write it</th><th>When it runs</th></tr>
+<tr><td>Static</td><td>No data, or data known at build time</td><td>Once, at build time</td></tr>
+<tr><td>Cached</td><td><code>"use cache"</code> in the function, with <code>cacheLife</code></td><td>Once, then again when its lifetime ends or its tag is invalidated</td></tr>
+<tr><td>Fresh</td><td>An uncached request, <code>cookies()</code>, <code>headers()</code>, <code>searchParams</code>, inside <code>&lt;Suspense&gt;</code></td><td>On every request, streamed into the page</td></tr>
+</table>
+<div data-example="cached"></div>
+<p>World 28 practises caching and invalidation; the <a href="#/handbook/next-caching">Handbook</a> has the whole model.</p>
+
 <div class="ts-note"><b>TypeScript.</b> Async Server Components are typed like any async function returning JSX. Give client components explicit prop types: they document exactly what crosses the boundary.</div>
 `;

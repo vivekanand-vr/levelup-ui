@@ -1,0 +1,104 @@
+Worlds 14 and 15 cover what every Redux Toolkit app uses. This world covers what you meet when the app grows: logic that reacts to actions, requests that must be cancelled, code that loads on demand, and lists without an end.
+
+<Info>
+
+**Do Worlds 14 and 15 first.** The challenges here assume slices, thunks, selectors and RTK Query's tags.
+
+</Info>
+
+## 1. Actions that prepare themselves
+
+A reducer must be **pure**: same state and action, same result. So a random id or the current time cannot be made in a reducer. Make it when the action is **created**, with a `prepare` function:
+
+<Example name="prepare" />
+
+Replaying the same action now always gives the same state. That is what makes the Redux DevTools' time travel work.
+
+## 2. Matchers: many actions, one case
+
+`addCase` handles one action type. `addMatcher` takes a function and handles every action it accepts:
+
+<Example name="matchers" />
+
+| Helper | Matches |
+| --- | --- |
+| `isPending`, `isFulfilled`, `isRejected` | That stage of **any** `createAsyncThunk`, or of the thunks you pass: `isPending(loadProducts, loadOrders)` |
+| `isAnyOf(a, b)` | One of these action creators or matchers |
+| `isAllOf(a, b)` | All of them |
+
+The builder calls must be in this order: `addCase`, then `addMatcher`, then `addDefaultCase`. Every matching matcher runs, not just the first.
+
+## 3. Listeners: "when this happens, do that"
+
+Side effects do not belong in reducers. A thunk is right when a component **starts** something. When the logic should **react** to actions, wherever they come from, use the listener middleware:
+
+<Example name="listener" />
+
+The effect gets a toolbox as its second parameter:
+
+| Tool | Use |
+| --- | --- |
+| `getState`, `dispatch` | As in a thunk |
+| `getOriginalState()` | The state before the action. Call it before the first `await` |
+| `cancelActiveListeners()` | Stops earlier runs of this listener that are still waiting. With `delay(ms)` this is a debounce |
+| `take(matcher, ms)`, `condition(matcher, ms)` | Wait for another action, or until the time is up |
+| `fork(fn)` | Starts child work that is cancelled with the listener |
+| `signal` | An `AbortSignal` to pass to `fetch` |
+
+Listeners replace most uses of the older redux-saga and redux-observable, in plain `async` code.
+
+## 4. Thunks: skip and cancel
+
+A thunk's `condition` runs before `pending`. Return `false` and nothing happens, not even an action:
+
+<Example name="condition" />
+
+`dispatch(thunk())` returns a promise with an `abort()` method. An aborted request is **rejected** with `action.meta.aborted === true`, which is not an error to show:
+
+<Example name="abort" />
+
+## 5. Slices that load on demand
+
+With `React.lazy` a page's components load when it opens. `combineSlices` does the same for its Redux code:
+
+<Example name="combineSlices" />
+
+The first download no longer contains the wish list's reducers. Its selectors work before the slice is added too: they see its initial state.
+
+## 6. RTK Query in a large app
+
+Keep **one** API slice per server, and let each feature add its endpoints to it:
+
+<Example name="inject" />
+
+- **`baseQuery`** is the one place for URLs, headers and tokens. `fetchBaseQuery({ baseUrl, prepareHeaders })` fits most servers; `retry(baseQuery, { maxRetries: 3 })` wraps it. The challenges use their own function, because the shop is simulated.
+- **`transformResponse`** changes the answer once, before it is cached.
+- **`selectFromResult`** picks a part of the result. The component re-renders only when that part changes.
+
+## 7. Infinite lists
+
+An infinite query keeps all loaded pages in **one** cache entry:
+
+<Example name="infinite" />
+
+`getNextPageParam` returns `undefined` when there is no next page, and `hasNextPage` becomes `false`. When a tag is invalidated, all loaded pages are fetched again, in order.
+
+## 8. Where does logic go?
+
+| The logic… | Put it in |
+| --- | --- |
+| Computes the next state | A reducer |
+| Computes something from the state | A selector |
+| Makes ids, dates, random values | `prepare` |
+| Starts because a component asks | A thunk or a mutation |
+| Reacts to actions, waits, debounces | A listener |
+| Loads and caches server data | RTK Query |
+
+The [Handbook page on Redux architecture](#/handbook/redux-architecture) covers folder structure, authentication with token refresh, streaming updates and testing.
+
+<Quiz
+  question="The cart must be saved 1 second after its last change, whoever changed it. Where does this go?"
+  options={["In every reducer of the cart slice", "In a useEffect in the cart page", "In a listener that matches the cart's actions"]}
+  answer={2}
+  explanation="Reducers have no side effects, and an effect in the page only runs while that page is open. A listener sees every action."
+/>
