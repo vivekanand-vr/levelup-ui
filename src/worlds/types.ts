@@ -29,6 +29,11 @@ export interface WorldMeta {
   finale?: boolean;
   /** Not part of the unlock chain: opened by the same world as the next required world, and not needed to go on. */
   optional?: boolean;
+  /**
+   * A world outside the map: "interview" worlds are the levels of the interview track (/interview). They are always
+   * open, gate nothing, and count towards neither the rank nor the course totals.
+   */
+  track?: "interview";
 }
 
 /** A runnable / readable code sample inside a lesson, referenced by `<div data-example="name">`. */
@@ -63,6 +68,15 @@ export interface Trap {
   label?: string;
 }
 
+/** What the interviewer asks next. It is shown, and its tests run, once everything before it passes. */
+export interface FollowUp {
+  title: string;
+  /** HTML. */
+  prompt: string;
+  /** Added to the challenge's own tests, so helpers declared there are in scope. */
+  tests: string;
+}
+
 export interface Challenge {
   id: string;
   title: string;
@@ -82,6 +96,10 @@ export interface Challenge {
   traps?: Trap[];
   /** HTML shown under the solutions. */
   explain?: string;
+  /** Companies whose candidates reported this question (interview track; sources in docs/INTERVIEW-QUESTIONS.md). */
+  companies?: string[];
+  /** Later stages of the same task. The solutions must pass all of them; the challenge is solved when they all pass. */
+  followUps?: FollowUp[];
 }
 
 /** A lesson written as MDX (`lesson.mdx`): a component that takes the lesson components (see features/world/lesson). */
@@ -96,7 +114,10 @@ export interface World extends WorldMeta {
 }
 
 /** What the map, the sidebar, unlocking and XP need to know about a challenge. */
-export type ChallengeSummary = Pick<Challenge, "id" | "title" | "difficulty">;
+export interface ChallengeSummary extends Pick<Challenge, "id" | "title" | "difficulty" | "companies"> {
+  /** How many follow-up stages it has. */
+  followUps?: number;
+}
 
 /** A world without its content: small, generated into `manifest.json` and loaded with the app. */
 export interface WorldSummary extends WorldMeta {

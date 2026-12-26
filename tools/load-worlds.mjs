@@ -29,10 +29,10 @@ export async function loadAllWorlds(root) {
   return loaded.exports.ALL_WORLDS;
 }
 
-/** The part of a world the app needs on the map: its meta and its challenges' ids, titles and difficulties. */
+/** The part of a world the app needs up front: its meta and its challenges' ids, titles, difficulties, companies and stages. */
 export function summarise(world) {
   const { lesson, examples, challenges, ...meta } = world;
   void lesson;
   void examples;
-  return { ...meta, challenges: challenges.map((c) => ({ id: c.id, title: c.title, difficulty: c.difficulty })) };
+  return { ...meta, challenges: challenges.map(({ id, title, difficulty, companies, followUps }) => ({ id, title, difficulty, companies, followUps: followUps?.length })) };
 }

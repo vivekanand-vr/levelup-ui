@@ -1,0 +1,23 @@
+import type { Challenge } from "../../types";
+import { challenge as c01 } from "./01-star-rating-in-a-form";
+import { challenge as c02 } from "./02-accordion-one-or-many";
+import { challenge as c03 } from "./03-tabs-from-data";
+import { challenge as c04 } from "./04-like-button-for-a-design-system";
+import { challenge as c05 } from "./05-todo-app";
+import { challenge as c06 } from "./06-countdown-timer";
+import { challenge as c07 } from "./07-counter-with-a-lockout";
+import { challenge as c08 } from "./08-live-poll";
+import { challenge as c09 } from "./09-address-book";
+import { challenge as c10 } from "./10-paginated-addresses";
+import { challenge as c11 } from "./11-card-from-an-image";
+import { challenge as c12 } from "./12-modal-to-a-spec";
+import { challenge as c13 } from "./13-digital-clock";
+import { challenge as c14 } from "./14-snake-table-generator";
+import { challenge as c15 } from "./15-feed-grid";
+import { challenge as c16 } from "./16-three-panels-that-fetch";
+import { challenge as c17 } from "./17-colour-swatch";
+import { challenge as c18 } from "./18-relative-time";
+import { challenge as c19 } from "./19-feature-flags";
+import { challenge as c20 } from "./20-bar-chart";
+
+export const challenges: Challenge[] = [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20];

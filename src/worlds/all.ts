@@ -37,5 +37,9 @@ import w25 from "./w25-testing";
 import w26 from "./w26-forms-zod";
 import w27 from "./w27-advanced-redux";
 import w28 from "./w28-nextjs-full-stack";
+import w29 from "./w29-interview-junior";
+import w30 from "./w30-interview-mid";
+import w31 from "./w31-interview-senior";
+import w32 from "./w32-interview-next";
 
-export const ALL_WORLDS: World[] = sortWorlds([w00, w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28]);
+export const ALL_WORLDS: World[] = sortWorlds([w00, w01, w02, w03, w04, w05, w06, w07, w08, w09, w10, w11, w12, w13, w14, w15, w16, w17, w18, w19, w20, w21, w22, w23, w24, w25, w26, w27, w28, w29, w30, w31, w32]);

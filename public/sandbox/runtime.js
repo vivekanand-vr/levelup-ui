@@ -241,7 +241,7 @@
     function expect(actual) {
       const run = (neg) => {
         const m = {};
-        const check = (pass, msg) => { if (pass === neg) throw new Error((neg ? "Expected NOT: " : "Expected: ") + msg); };
+        const check = (pass, msg) => { if (!!pass === neg) throw new Error((neg ? "Expected NOT: " : "Expected: ") + msg); };
         m.toBe = (e) => check(Object.is(actual, e), `${fmt(actual)} to be ${fmt(e)}`);
         m.toEqual = (e) => check(deepEqual(actual, e), `${fmt(actual)} to equal ${fmt(e)}`);
         m.toBeTruthy = () => check(!!actual, `${fmt(actual)} to be truthy`);

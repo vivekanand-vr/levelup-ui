@@ -8,7 +8,7 @@ import type { World } from "@/worlds/types";
 const summarise = ({ lesson, examples, challenges, ...meta }: World) => {
   void lesson;
   void examples;
-  return { ...meta, challenges: challenges.map(({ id, title, difficulty }) => ({ id, title, difficulty })) };
+  return { ...meta, challenges: challenges.map(({ id, title, difficulty, companies, followUps }) => ({ id, title, difficulty, companies, followUps: followUps?.length })) };
 };
 
 describe("worlds manifest", () => {

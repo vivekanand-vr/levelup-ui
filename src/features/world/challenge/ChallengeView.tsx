@@ -6,7 +6,8 @@ import { DifficultyBadge } from "@/components/ui/Difficulty";
 import { Feedback } from "@/components/ui/Feedback";
 import { Icon } from "@/components/ui/Icon";
 import { Spinner } from "@/components/ui/Spinner";
-import { draftKey, entryOf, modeOf, solutionFiles, starterFiles, testNames } from "@/core/files";
+import { worldLabel } from "@/core/catalog";
+import { draftKey, entryOf, modeOf, solutionFiles, starterFiles, testNames, testsOf } from "@/core/files";
 import { hintCount } from "@/core/progress";
 import { formatTime, speedrunKey } from "@/core/speedrun";
 import { downloadBytes, exportNextZip } from "@/export/download";
@@ -19,6 +20,7 @@ import type { Challenge, Files, WorldSummary } from "@/worlds";
 import { Workspace, type WorkspaceHandle } from "../../workspace/Workspace";
 import { useProjectFiles } from "../../workspace/useProjectFiles";
 import { CapstoneSummary } from "./CapstoneSummary";
+import { FollowUps } from "./FollowUps";
 import { HintList } from "./HintList";
 import { SolutionsPanel } from "./SolutionsPanel";
 import { SpeedRunBar } from "./SpeedRunBar";
@@ -42,7 +44,12 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
   const index = world.challenges.findIndex((c) => c.id === challenge.id);
   const entry = entryOf(challenge, ts);
   const key = draftKey(challenge, ts);
-  const names = useMemo(() => testNames(challenge.tests), [challenge]);
+  // Interview questions grow: each follow-up joins the task (and its tests) once everything before it passes
+  const followUps = challenge.followUps ?? [];
+  const reached = useAppSelector((s) => s.progress.stages[challenge.id] ?? 0);
+  const stage = solved ? followUps.length : Math.min(reached, followUps.length);
+  const tests = useMemo(() => testsOf(challenge, stage), [challenge, stage]);
+  const names = useMemo(() => testNames(tests), [tests]);
   const hints = useMemo(() => ([] as string[]).concat(challenge.hint ?? []), [challenge]);
 
   // Start from the saved draft, if any. Every edit is saved as the new draft.
@@ -60,6 +67,9 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
 
   const { state, run } = useChallengeRun({
     challenge,
+    tests,
+    stage,
+    interview: !!world.track,
     entry,
     libs: world.libs,
     getFiles: project.getFiles,
@@ -169,7 +179,7 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
       <Card>
         <div className="flex items-center justify-between gap-3">
           <Eyebrow>
-            World {world.id} · Challenge {index + 1} of {world.challenges.length}
+            {worldLabel(world)} · {world.track ? "Question" : "Challenge"} {index + 1} of {world.challenges.length}
           </Eyebrow>
           <DifficultyBadge level={challenge.difficulty} pill />
         </div>
@@ -178,6 +188,12 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
           {solved && <Icon name="circle-check" size="lg" className="text-success" />}
         </h2>
         <div className="prose-rq prose-prompt text-[0.97rem]" dangerouslySetInnerHTML={{ __html: challenge.prompt }} />
+        <FollowUps followUps={followUps} reached={stage} />
+        {challenge.companies && (
+          <p className="mt-3 mb-0 text-[0.82rem] text-muted">
+            <b className="text-fg">Reported at:</b> {challenge.companies.join(", ")}. By candidates, not confirmed by the companies.
+          </p>
+        )}
         <div className="mt-3 flex items-center gap-1.5 text-[0.78rem] text-faint">
           <Icon name="info" />
           The tests below check what your app does, not how the code looks. Any approach that passes is correct.
@@ -197,7 +213,12 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
           Open the failing ones below to see what was expected.
         </Feedback>
       )}
-      {state.phase === "done" && state.passed && (
+      {state.phase === "done" && state.passed && state.nextStage && (
+        <Feedback kind="ok">
+          <b>That works. The interviewer has a follow-up: {state.nextStage}.</b> It is in the task above, and its tests run from now on.
+        </Feedback>
+      )}
+      {state.phase === "done" && state.passed && !state.nextStage && (
         <Feedback kind="ok">
           <b>
             All {state.results.length} tests pass{state.firstSolve ? "" : " (already solved)"}.
@@ -272,7 +293,7 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
           <Icon name="chevron-left" />
           Previous
         </Button>
-        <Button onClick={() => navigate(next ? `/w/${world.id}/c/${next.id}` : "/")}>
+        <Button onClick={() => navigate(next ? `/w/${world.id}/c/${next.id}` : world.track ? "/interview" : "/")}>
           {next ? (
             <>
               Next
@@ -280,8 +301,8 @@ export function ChallengeView({ world, challenge, ts }: ChallengeViewProps) {
             </>
           ) : (
             <>
-              <Icon name="map" />
-              Back to map
+              <Icon name={world.track ? "briefcase" : "map"} />
+              {world.track ? "All questions" : "Back to map"}
             </>
           )}
         </Button>

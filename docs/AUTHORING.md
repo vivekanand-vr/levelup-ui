@@ -119,6 +119,23 @@ The app downloads a world's lesson, examples and challenges only when the world 
 
 Worlds are placed on the map by `order` (default: the id). Give a world added later an `order` between two others instead of renumbering (`order: 13.5`), and set `optional: true` on a side-path world: it is gated by the previous required world and never gates the next one, so nobody's existing unlocks change.
 
+### The interview track (`track`, `companies`, `followUps`)
+
+A world with `track: "interview"` in its `meta.ts` is a level of the interview track (worlds 29 to 32). It is listed on `/interview` instead of the map, is always unlocked, and does not count towards the course's rank and totals. It needs no act in `journey.ts`. In code, `WORLDS` and `CHALLENGES` are the course only; `INTERVIEW_WORLDS` and `INTERVIEW_CHALLENGES` are the track; `CHALLENGE_BY_ID` has both.
+
+Its challenges have two more fields:
+
+```ts
+companies: ["Uber", "Microsoft"],   // where candidates reported it; leave it out if the evidence is weak or the question is ours
+followUps: [
+  { title: "Order within a column", prompt: `<p>HTML</p>`, tests: `test("…")` },
+],
+```
+
+- Follow-ups appear one at a time, each when all tests so far pass. Their tests are **added** to the earlier ones, so a follow-up must never contradict the first task.
+- The starter must fail the base tests. Solutions must pass the base tests and **every** follow-up; traps must fail somewhere.
+- List every company and source in [INTERVIEW-QUESTIONS.md](INTERVIEW-QUESTIONS.md).
+
 ### Exporting Next.js challenges
 
 The **Export** button on Next.js challenges (`src/export/`) builds a project from the learner's current files and the world's `libs` (pinned versions come from this app's `package.json`; `src/export/dependencies.ts` lists the npm packages behind each sandbox library, so a new sandbox library needs an entry there). A root layout that does not import a stylesheet gets `import "./globals.css"`; a stylesheet imported by the layout gets `@import "tailwindcss";` if it lacks it.
@@ -185,6 +202,11 @@ Tests are plain code calling `test("name", async () => { … })`. These are avai
 
 Tests can also `import` from the learner's files (for example `import { useToggle } from "./hooks"`), from `react`, `react-dom`, from `shopverse` and from the world's `libs`. Tests and the app share one module instance, so contexts and stores match. In tests, the store API answers after 20 ms instead of 600 ms. Each test has an 8 second time limit, and `findBy…` / `waitFor` wait up to 3 seconds.
 
+The verifier uses a simulated DOM, which forgives things a real browser does not, so also run a new challenge once in the app:
+
+- `fireEvent.dragStart(el, { dataTransfer: {…} })` throws in Chrome, which accepts only a real `DataTransfer`. Send a plain `Event` with the property defined on it, as `w31-01` does.
+- Something an effect does after the last render, such as clearing a draft from `localStorage`, may not have happened yet when `findBy…` returns. Wrap the check in `waitFor`.
+
 ### Challenges in which the learner writes the tests
 
 World 25 turns the roles around. The learner edits `Cart.test.jsx`, with real imports from `vitest`, `@testing-library/react` and `@testing-library/user-event`, and the challenge's own tests run that file:
@@ -223,6 +245,8 @@ Theory that cannot be a challenge lives in `src/handbook/`. To add a page, write
 npm install                 # once
 npm run verify              # every world
 npm run verify -- 4 5       # only worlds 4 and 5
+npm run verify -- w30-07    # only this challenge
+npm run verify -- --shard=1/4   # a quarter of everything; run 1/4 to 4/4 at the same time to finish sooner
 ```
 
 The verifier runs in Node with jsdom. It:

@@ -6,14 +6,14 @@ import { rankFor, xpTotal } from "@/core/progress";
 import { downloadBytes, exportNextZip } from "@/export/download";
 import { useToast } from "@/hooks/useToast";
 import { useAppSelector, useAppStore } from "@/store/hooks";
-import { selectSolved } from "@/store/selectors";
+import { selectCourseSolved } from "@/store/selectors";
 import { loadWorld, WORLDS } from "@/worlds";
 
 /** The map's "course complete" state: every required world is cleared. Offers the capstone project as a download. */
 export function CourseComplete() {
   const store = useAppStore();
   const toast = useToast();
-  const solved = useAppSelector(selectSolved);
+  const solved = useAppSelector(selectCourseSolved);
   const xp = xpTotal(solved);
   const finale = WORLDS.find((w) => w.finale);
 

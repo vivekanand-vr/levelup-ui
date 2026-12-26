@@ -2,6 +2,7 @@ import { createHashRouter, Navigate, type RouteObject } from "react-router-dom";
 import { BadgesPage } from "@/features/badges/BadgesPage";
 import { HandbookArticle } from "@/features/handbook/HandbookArticle";
 import { HandbookHome } from "@/features/handbook/HandbookHome";
+import { InterviewPage } from "@/features/interview/InterviewPage";
 import { MapPage } from "@/features/map/MapPage";
 import { PlaygroundPage } from "@/features/playground/PlaygroundPage";
 import { ChallengePage } from "@/features/world/challenge/ChallengePage";
@@ -18,6 +19,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <MapPage /> },
       { path: "playground", element: <PlaygroundPage /> },
+      { path: "interview", element: <InterviewPage /> },
       { path: "badges", element: <BadgesPage /> },
       { path: "handbook", element: <HandbookHome /> },
       { path: "handbook/:slug", element: <HandbookArticle /> },

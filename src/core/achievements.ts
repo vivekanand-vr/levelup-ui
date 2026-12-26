@@ -67,8 +67,8 @@ const STATIC_RULES: Rule[] = [
 /** One badge per world: every challenge in it solved. */
 const worldRule = (w: WorldSummary): Rule => ({
   id: `world-${w.id}`,
-  title: `Finished World ${w.id}`,
-  description: `Solve every challenge in ${w.title}.`,
+  title: w.track ? `Hired: ${w.title}` : `Finished World ${w.id}`,
+  description: w.track ? `Solve every interview question in ${w.title}.` : `Solve every challenge in ${w.title}.`,
   icon: w.icon,
   earned: (s) => w.challenges.length > 0 && w.challenges.every((c) => s.solved[c.id]),
 });

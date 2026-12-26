@@ -13,6 +13,7 @@ export const initialProgress: ProgressState = {
   playground: {},
   reviews: {},
   runs: {},
+  stages: {},
 };
 
 /** The shape of an exported / saved progress file. */
@@ -37,6 +38,10 @@ const progressSlice = createSlice({
       state.reviews[payload.id] = payload.review;
       delete state.runs[payload.id];
       if (!state.days.includes(payload.day)) state.days.push(payload.day);
+    },
+    /** A stage of an interview question was passed: its next follow-up is shown from now on. */
+    stageReached(state, { payload }: PayloadAction<{ id: string; stage: number }>) {
+      state.stages[payload.id] = Math.max(state.stages[payload.id] ?? 0, payload.stage);
     },
     hintShown(state, { payload }: PayloadAction<{ id: string; count: number }>) {
       state.hints[payload.id] = payload.count;
@@ -71,6 +76,7 @@ const progressSlice = createSlice({
         // an older file has no reviews: solved challenges get one, scheduled from the day they were solved
         reviews: seedReviews(solved, hints, revealed, payload.reviews ?? {}),
         runs: payload.runs ?? {},
+        stages: payload.stages ?? {},
       };
     },
   },
@@ -80,6 +86,7 @@ export const {
   challengeSolved,
   testRan,
   reviewRecorded,
+  stageReached,
   hintShown,
   solutionRevealed,
   draftSaved,

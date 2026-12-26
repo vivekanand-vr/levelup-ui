@@ -1,14 +1,14 @@
 import { Card, Eyebrow } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { badgesFor } from "@/core/achievements";
-import { CHALLENGE_BY_ID } from "@/core/catalog";
+import { CHALLENGE_BY_ID, worldLabel } from "@/core/catalog";
 import { formatTime } from "@/core/speedrun";
 import { cn } from "@/lib/cn";
 import { useAppSelector } from "@/store/hooks";
 import { selectAchievements, selectGame } from "@/store/selectors";
-import { WORLDS } from "@/worlds";
+import { ALL_SUMMARIES } from "@/worlds";
 
-const BADGES = badgesFor(WORLDS);
+const BADGES = badgesFor(ALL_SUMMARIES);
 
 /** Route element for /badges: every badge (unlocked or not), the best speed run times, and daily challenge totals. */
 export function BadgesPage() {
@@ -69,7 +69,7 @@ export function BadgesPage() {
                 <span className="min-w-0 truncate">
                   {entry?.challenge.title}{" "}
                   <span className="text-faint">
-                    · World {entry?.world.id} · {mode.toUpperCase()}
+                    · {entry && worldLabel(entry.world)} · {mode.toUpperCase()}
                   </span>
                 </span>
                 <b className="font-mono tabular-nums">{formatTime(record.best)}</b>

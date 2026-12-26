@@ -20,7 +20,7 @@ export function gateOf(worlds: readonly WorldSummary[], world: WorldSummary): Wo
 
 /** A world is open when it has no gate, "unlock all" is on, or enough of its gate world is solved. */
 export function isWorldUnlocked(worlds: readonly WorldSummary[], world: WorldSummary, solved: Solved, unlockAll: boolean): boolean {
-  if (unlockAll) return true;
+  if (unlockAll || world.track) return true;
   const gate = gateOf(worlds, world);
   return !gate || solvedIn(gate, solved) >= Math.ceil(gate.challenges.length * UNLOCK_RATIO);
 }

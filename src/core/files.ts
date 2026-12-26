@@ -32,6 +32,10 @@ export const solutionFiles = (ch: Challenge, s: Solution, ts: boolean): Files =>
 
 export const draftKey = (ch: Challenge, ts: boolean): string => `${ch.id}:${modeOf(ts)}`;
 
+/** The test source for a challenge with its first `followUps` follow-up stages (default: all of them). */
+export const testsOf = (ch: Pick<Challenge, "tests" | "followUps">, followUps = Infinity): string =>
+  [ch.tests, ...(ch.followUps ?? []).slice(0, followUps).map((f) => f.tests)].join("\n");
+
 /** The names of the `test("…")` calls in a challenge's test source, for the idle checklist. */
 export function testNames(src: string): string[] {
   return [...String(src).matchAll(/\btest\(\s*(["'`])((?:\\.|(?!\1).)*)\1/g)].map((m) => m[2].replace(/\\(.)/g, "$1"));

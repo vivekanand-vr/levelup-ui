@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Card, Eyebrow } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { Tile } from "@/components/ui/Tile";
+import { worldLabel } from "@/core/catalog";
 import { useAppSelector } from "@/store/hooks";
 import { selectSolved } from "@/store/selectors";
 import { useWorld, useWorldContent } from "../useWorld";
@@ -21,7 +22,9 @@ export function LessonPage() {
 
   return (
     <Card className="prose-rq max-w-[860px]">
-      <Eyebrow>World {world.id} · Lesson</Eyebrow>
+      <Eyebrow>
+        {worldLabel(world)} · {world.track ? "Briefing" : "Lesson"}
+      </Eyebrow>
       <h1>
         <Tile icon={world.icon} />
         {world.title}

@@ -4,11 +4,11 @@ import { RANKS } from "@/core/constants";
 import { rankFor, xpTotal } from "@/core/progress";
 import { Icon } from "@/components/ui/Icon";
 import { useAppSelector } from "@/store/hooks";
-import { selectSolved } from "@/store/selectors";
+import { selectCourseSolved } from "@/store/selectors";
 
 /** Level badge, current rank name, XP text and a progress bar towards the next rank. */
 export function RankMeter() {
-  const solved = useAppSelector(selectSolved);
+  const solved = useAppSelector(selectCourseSolved);
   const xp = xpTotal(solved);
   const rank = rankFor(xp, TOTAL_XP);
   const level = RANKS.findIndex((r) => r[1] === rank.name) + 1;
@@ -21,7 +21,7 @@ export function RankMeter() {
       >
         <span>{level}</span>
       </span>
-      <div className="w-[150px] max-[1100px]:w-[110px] max-sm:hidden">
+      <div className="w-[150px] max-[1100px]:w-[110px] max-[820px]:hidden">
         <div className="mb-[3px] flex items-baseline justify-between gap-2">
           <span className="inline-flex items-center gap-1 truncate text-[0.76rem] leading-tight font-semibold">
             {rank.isTop && <Icon name="crown" size="sm" className="text-warning" />}
